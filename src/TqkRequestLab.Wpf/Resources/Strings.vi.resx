@@ -77,4 +77,5 @@
   <data name="Error.ImportUnknownFormat" xml:space="preserve"><value>Không nhận ra định dạng. Hỗ trợ: OpenAPI 2/3, Postman v2.1, Insomnia v4/v5, HAR, .http, cURL.</value></data>
   <data name="Error.Export" xml:space="preserve"><value>Không xuất được: {0}</value></data>
   <data name="Format.curl" xml:space="preserve"><value>cURL</value></data>
+  <data name="Format.postman" xml:space="preserve"><value>Postman Collection v2.1</value></data>
 </root>
