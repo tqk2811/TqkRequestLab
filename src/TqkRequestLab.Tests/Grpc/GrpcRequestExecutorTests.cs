@@ -242,4 +242,17 @@ public class GrpcRequestExecutorTests
         Assert.Equal(2, result.Messages.Count(m => m.Direction == StreamDirection.Received));
         Assert.All(result.Messages.Where(m => m.Direction == StreamDirection.Received), m => Assert.Contains("$decodeError", m.Content));
     }
+
+    [Fact]
+    public void Codec_InvalidBoolMapKey_IsSchemaError()
+    {
+        using TempDirectory dir = new();
+        dir.Write("m.proto", "syntax = \"proto3\";\npackage t;\nmessage M { map<bool, string> flags = 1; }\nservice S { rpc Do (M) returns (M); }\n");
+        Google.Protobuf.Reflection.MessageDescriptor m = new ProtoFileLoader(dir.Path).Load(["m.proto"]).FindMethod("t.S", "Do")!.InputType;
+        JsonToProtobufWriter writer = new();
+
+        Assert.NotEmpty(writer.Write(m, "{\"flags\":{\"true\":\"y\"}}"));
+        GrpcSchemaException ex = Assert.Throws<GrpcSchemaException>(() => writer.Write(m, "{\"flags\":{\"maybe\":\"y\"}}"));
+        Assert.Contains("maybe", ex.Message);
+    }
 }

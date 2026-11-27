@@ -99,6 +99,8 @@ public class JsonToProtobufWriter
     private void WriteMapKey(CodedOutputStream output, FieldDescriptor keyField, string key, string path)
     {
         // Khoá map trong JSON luôn là chuỗi; đổi về đúng kiểu của field khoá.
+        if (keyField.FieldType is FieldType.Bool && key.ToLowerInvariant() is not ("true" or "false"))
+            throw new GrpcSchemaException($"{path}: map key '{key}' is not a bool (true/false).");
         using JsonDocument doc = JsonDocument.Parse(keyField.FieldType is FieldType.String
             ? JsonSerializer.Serialize(key)
             : keyField.FieldType is FieldType.Bool ? key.ToLowerInvariant() : JsonSerializer.Serialize(key));
