@@ -71,4 +71,24 @@ public class WorkspaceImporterTests
         Assert.Equal("curl", registry.Detect("  curl https://x.test")?.FormatId);
         Assert.Null(registry.Detect("hello"));
     }
+
+    [Fact]
+    public void Export_MapsGraphQlAndSseToHttp_AndSkipsWebSocket()
+    {
+        WorkspaceFolder folder = new() { DirectoryPath = "x" };
+        folder.Requests.Add(new WorkspaceRequest { FilePath = "a", Parent = folder, Request = new GraphQlRequestItem
+        {
+            Name = "Q", Url = "{{u}}/graphql", Query = "{ me { id } }", VariablesJson = "{\"a\":1}", OperationName = "Me",
+        } });
+        folder.Requests.Add(new WorkspaceRequest { FilePath = "b", Parent = folder, Request = new SseRequestItem { Name = "S", Url = "{{u}}/sse" } });
+        folder.Requests.Add(new WorkspaceRequest { FilePath = "c", Parent = folder, Request = new WebSocketRequestItem { Name = "W", Url = "ws://x" } });
+
+        List<HttpRequestItem> exported = WorkspaceImporter.Export(folder, []).Root.Requests;
+
+        Assert.Equal(["Q", "S"], exported.Select(r => r.Name));
+        Assert.Equal("POST", exported[0].Method);
+        Assert.Equal(BodyType.Json, exported[0].Body.Type);
+        Assert.Equal("{\"query\":\"{ me { id } }\",\"variables\":{\"a\":1},\"operationName\":\"Me\"}", exported[0].Body.Content);
+        Assert.Equal("GET", exported[1].Method);
+    }
 }

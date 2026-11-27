@@ -120,7 +120,7 @@ public class WorkspaceImporter
         _store.SaveEnvironment(existing);
     }
 
-    /// <summary>Dựng collection từ một folder của workspace để xuất (chỉ request HTTP).</summary>
+    /// <summary>Dựng collection từ một folder của workspace để xuất (request HTTP, GraphQL và SSE dưới dạng HTTP).</summary>
     public static ImportedCollection Export(WorkspaceFolder folder, IEnumerable<EnvironmentSettings> environments, string? name = null)
     {
         ImportedCollection collection = new() { Root = ToImported(folder) };
@@ -143,8 +143,17 @@ public class WorkspaceImporter
             },
         };
         foreach (WorkspaceRequest r in folder.Requests)
-            if (r.Request is HttpRequestItem http)
-                result.Requests.Add((HttpRequestItem)http.Clone());
+        {
+            // GraphQL/SSE xuất thành request HTTP tương đương; WebSocket/gRPC/MCP chưa có chỗ chứa ở các định dạng ngoài.
+            HttpRequestItem? http = r.Request switch
+            {
+                HttpRequestItem h => (HttpRequestItem)h.Clone(),
+                GraphQlRequestItem g => g.ToHttpRequest(),
+                SseRequestItem s => s.ToHttpRequest(),
+                _ => null,
+            };
+            if (http is not null) result.Requests.Add(http);
+        }
         foreach (WorkspaceFolder sub in folder.Folders)
             result.Folders.Add(ToImported(sub));
         return result;
