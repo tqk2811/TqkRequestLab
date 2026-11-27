@@ -53,6 +53,7 @@ public partial class MainViewModel
     {
         if (_store is null || _workspace is null || TargetFolder is not { } target) return;
         SaveCurrent();
+        string? select = null;
         try
         {
             // Detect cũng chạy code phân tích của từng importer nên phải nằm trong try.
@@ -63,11 +64,9 @@ public partial class MainViewModel
                 return;
             }
             ImportedCollection collection = importer.Read(content, sourceName);
-            string? select;
             if (importer is CurlImporter)
             {
                 new WorkspaceImporter(_store).SaveSecrets(_workspace, collection);
-                select = null;
                 foreach (HttpRequestItem request in collection.Root.Requests)
                     select = _store.CreateRequest(target, request).FilePath;
             }
@@ -76,6 +75,7 @@ public partial class MainViewModel
                 select = new WorkspaceImporter(_store).Import(_workspace, target, collection).DirectoryPath;
             }
             Reload(select);
+            select = null;
             StatusMessage = _loc.Format("Status.Imported", collection.Root.EnumerateRequests().Count(), _loc["Format." + importer.FormatId]);
             List<string> notes = new();
             List<string> moved = collection.Secrets.Keys
@@ -90,6 +90,8 @@ public partial class MainViewModel
         {
             // Nội dung nhập từ ngoài có thể làm thư viện phân tích ném đủ loại lỗi; báo người dùng thay vì sập app.
             _dialogs.ShowError(_loc.Format("Error.Import", ex.Message));
+            // Lỗi giữa chừng: một phần đã ghi xuống đĩa và environment có thể đã thêm vào bộ nhớ; nạp lại để cây khớp đĩa.
+            Reload(select);
         }
     }
 
