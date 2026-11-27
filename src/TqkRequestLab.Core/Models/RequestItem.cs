@@ -13,4 +13,7 @@ public abstract class RequestItem
 
     /// <summary>Biến cấp request, ưu tiên cao nhất.</summary>
     public Dictionary<string, string> Variables { get; set; } = new();
+
+    /// <summary>Bản sao sâu, dùng khi gộp phần kế thừa mà không đụng vào model đang sửa.</summary>
+    public abstract RequestItem Clone();
 }

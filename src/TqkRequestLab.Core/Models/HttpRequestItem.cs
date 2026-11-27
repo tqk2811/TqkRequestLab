@@ -17,4 +17,16 @@ public class HttpRequestItem : RequestItem
     public RequestBody Body { get; set; } = new();
 
     public AuthSettings Auth { get; set; } = new();
+
+    public override RequestItem Clone() => new HttpRequestItem
+    {
+        Name = Name,
+        Order = Order,
+        Variables = new(Variables),
+        Method = Method,
+        Url = Url,
+        Headers = new(Headers),
+        Body = new RequestBody { Type = Body.Type, Content = Body.Content },
+        Auth = Auth.Clone(),
+    };
 }
