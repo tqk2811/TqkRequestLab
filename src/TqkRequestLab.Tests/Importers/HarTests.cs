@@ -106,5 +106,26 @@ public class HarTests
     }
 
     [Fact]
+    public void Har_FormBody_DropsOriginalContentTypeHeader()
+    {
+        const string har = """
+            { "log": { "version": "1.2", "creator": { "name": "x" }, "entries": [
+              { "request": { "method": "POST", "url": "https://api.test/f",
+                "headers": [ { "name": "Content-Type", "value": "application/x-www-form-urlencoded; charset=UTF-8" } ],
+                "postData": { "mimeType": "application/x-www-form-urlencoded", "params": [ { "name": "a", "value": "1" } ] } } },
+              { "request": { "method": "POST", "url": "https://api.test/g",
+                "headers": [ { "name": "content-type", "value": "application/x-www-form-urlencoded" } ],
+                "postData": { "mimeType": "application/x-www-form-urlencoded", "text": "b=2" } } } ] } }
+            """;
+        ImportedCollection c = new HarImporter().Read(har);
+
+        foreach (HttpRequestItem r in c.Root.Requests)
+        {
+            Assert.Equal(BodyType.FormUrlEncoded, r.Body.Type);
+            Assert.DoesNotContain(r.Headers.Keys, k => k.Equals("Content-Type", StringComparison.OrdinalIgnoreCase));
+        }
+    }
+
+    [Fact]
     public void Registry_DetectsHar() => Assert.Equal("har", new ImportFormatRegistry().Detect(Sample)?.FormatId);
 }

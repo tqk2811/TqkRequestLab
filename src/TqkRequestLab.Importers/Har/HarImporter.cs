@@ -75,6 +75,10 @@ public class HarImporter : ICollectionImporter
                 {
                     item.Body = BodyHelper.FromWire(mime ?? BodyHelper.FindHeader(item.Headers, "Content-Type"), text);
                 }
+                // Body form do executor tự đặt Content-Type (như CurlImporter); giữ header gốc sẽ gửi trùng.
+                if (item.Body.Type == BodyType.FormUrlEncoded)
+                    foreach (string key in item.Headers.Keys.Where(k => k.Equals("Content-Type", StringComparison.OrdinalIgnoreCase)).ToList())
+                        item.Headers.Remove(key);
             }
             collection.Root.Requests.Add(item);
         }
