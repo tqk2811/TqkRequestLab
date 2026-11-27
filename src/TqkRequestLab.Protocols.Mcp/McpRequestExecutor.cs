@@ -129,7 +129,8 @@ public sealed class McpRequestExecutor : IRequestExecutor
             return new RequestResult { Error = "Cancelled.", Elapsed = sw.Elapsed, SentRequestLine = requestLine, Messages = Snapshot() };
         }
         catch (Exception ex) when (ex is ArgumentException or IOException or HttpRequestException or InvalidOperationException
-                                       or System.ComponentModel.Win32Exception or TimeoutException or OperationCanceledException)
+                                       or System.ComponentModel.Win32Exception or TimeoutException or OperationCanceledException
+                                       or ObjectDisposedException)
         {
             return new RequestResult { Error = ex.Message, Elapsed = sw.Elapsed, SentRequestLine = requestLine, Messages = Snapshot() };
         }

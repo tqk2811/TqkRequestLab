@@ -10,4 +10,7 @@ public interface IEditorHost
 
     /// <summary>Thư mục gốc workspace đang mở.</summary>
     string? WorkspaceRoot { get; }
+
+    /// <summary>Đang có lượt Send chạy (có thể đang dùng kết nối sống của editor).</summary>
+    bool IsSending { get; }
 }

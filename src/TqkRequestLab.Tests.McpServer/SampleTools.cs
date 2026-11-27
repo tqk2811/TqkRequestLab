@@ -15,4 +15,11 @@ public sealed class SampleTools
 
     [McpServerTool(Name = "fail"), Description("Always throws.")]
     public static string Fail() => throw new InvalidOperationException("boom");
+
+    [McpServerTool(Name = "slow"), Description("Waits a few seconds, for cancel/disconnect tests.")]
+    public static async Task<string> Slow(CancellationToken cancellationToken)
+    {
+        await Task.Delay(TimeSpan.FromSeconds(5), cancellationToken);
+        return "done";
+    }
 }

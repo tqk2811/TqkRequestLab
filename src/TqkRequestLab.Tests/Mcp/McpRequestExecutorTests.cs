@@ -173,4 +173,19 @@ public class McpRequestExecutorTests
 
         Assert.NotNull(result.Error);
     }
+
+    [Fact]
+    public async Task SendOnDisposedConnection_ReturnsError_InsteadOfThrowing()
+    {
+        await using HttpServer server = await HttpServer.StartAsync();
+        McpRequestItem req = new() { Name = "http", Transport = McpTransportType.Http, Url = server.Url, Operation = McpOperation.CallTool, Target = "slow" };
+        McpConnection connection = await McpConnection.ConnectAsync(req, null, null, CancellationToken.None);
+
+        Task<RequestResult> sending = new McpRequestExecutor().ExecuteAsync(Context(req), connection);
+        await Task.Delay(300);
+        await connection.DisposeAsync();
+        RequestResult result = await sending.WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.NotNull(result.Error);
+    }
 }

@@ -191,8 +191,22 @@ public partial class MainViewModel : ObservableObject, IDisposable, IEditorHost
 
     partial void OnEditorChanged(RequestEditorBase? oldValue, RequestEditorBase? newValue)
     {
-        if (!ReferenceEquals(oldValue, newValue)) oldValue?.Dispose();
+        if (!ReferenceEquals(oldValue, newValue))
+        {
+            // Lượt gửi đang dùng kết nối MCP của editor cũ: huỷ trước khi editor dispose kết nối đó.
+            if (IsSending && oldValue is McpRequestEditorViewModel { Connection: not null }) _sendCts?.Cancel();
+            oldValue?.Dispose();
+        }
         SendCommand.NotifyCanExecuteChanged();
+    }
+
+    partial void OnIsSendingChanged(bool value)
+    {
+        if (Editor is McpRequestEditorViewModel mcp)
+        {
+            mcp.ConnectCommand.NotifyCanExecuteChanged();
+            mcp.DisconnectCommand.NotifyCanExecuteChanged();
+        }
     }
 
     RequestExecutionContext IEditorHost.BuildContext(RequestItem draft, WorkspaceFolder folder)

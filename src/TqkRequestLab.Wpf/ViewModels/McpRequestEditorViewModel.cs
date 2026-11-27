@@ -132,7 +132,8 @@ public partial class McpRequestEditorViewModel : RequestEditorBase
         m.Headers = ReadRows(Headers);
     }
 
-    private bool CanConnect() => !IsConnecting;
+    /// <summary>Không kết nối lại/ngắt khi Send đang chạy: lượt gửi có thể đang dùng kết nối hiện tại.</summary>
+    private bool CanConnect() => !IsConnecting && !_host.IsSending;
 
     [RelayCommand(CanExecute = nameof(CanConnect))]
     private async Task ConnectAsync()
@@ -172,7 +173,7 @@ public partial class McpRequestEditorViewModel : RequestEditorBase
         }
     }
 
-    private bool CanDisconnect() => !IsConnecting;
+    private bool CanDisconnect() => !IsConnecting && !_host.IsSending;
 
     [RelayCommand(CanExecute = nameof(CanDisconnect))]
     private async Task DisconnectAsync()
