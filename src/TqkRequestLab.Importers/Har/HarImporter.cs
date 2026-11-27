@@ -78,6 +78,7 @@ public class HarImporter : ICollectionImporter
             }
             collection.Root.Requests.Add(item);
         }
+        new SecretExtractor(collection).Apply();
         return collection;
     }
 }

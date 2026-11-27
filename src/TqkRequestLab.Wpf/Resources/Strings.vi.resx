@@ -139,4 +139,5 @@
   <data name="Mcp.WorkingDirectory" xml:space="preserve"><value>Thư mục làm việc</value></data>
   <data name="Mcp.Environment" xml:space="preserve"><value>Biến môi trường</value></data>
   <data name="Mcp.SettingsHint" xml:space="preserve"><value>Biến {{name}} dùng được ở mọi ô. Thư mục làm việc tương đối tính từ thư mục workspace.</value></data>
+  <data name="Dialog.ImportSecretsMoved" xml:space="preserve"><value>Đã chuyển giá trị nhạy cảm sang .secrets.local.yaml (không vào git) và thay bằng biến: {0}</value></data>
 </root>

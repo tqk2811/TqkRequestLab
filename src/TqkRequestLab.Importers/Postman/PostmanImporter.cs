@@ -35,12 +35,16 @@ public class PostmanImporter : ICollectionImporter
         JsonNode root = JsonHelper.Parse(content);
         if (IsEnvironment(root))
         {
-            ImportedCollection envOnly = ImportedCollection.Create(root.Str("name") ?? sourceName ?? "Postman");
+            string envName = root.Str("name") ?? sourceName ?? "Postman";
+            ImportedCollection envOnly = ImportedCollection.Create(envName);
+            // Biến "type": "secret" vào .secrets.local.yaml, không ghi vào file environment được git theo dõi.
+            Dictionary<string, string> secrets = ReadVariables(root.Arr("values"), secretsOnly: true);
             envOnly.Environments.Add(new EnvironmentSettings
             {
-                Name = root.Str("name") ?? sourceName ?? "Postman",
-                Variables = ReadVariables(root.Arr("values")),
+                Name = envName,
+                Variables = ReadVariables(root.Arr("values"), secretsOnly: false),
             });
+            if (secrets.Count > 0) envOnly.EnvironmentSecrets[envName] = secrets;
             return envOnly;
         }
 
@@ -50,6 +54,7 @@ public class PostmanImporter : ICollectionImporter
         collection.Root.Settings.Variables = ReadVariables(root.Arr("variable"));
         if (root.Arr("event").Count > 0) collection.Warnings.Add("Collection scripts are not imported.");
         ReadItems(root.Arr("item"), collection.Root, collection.Warnings);
+        new SecretExtractor(collection).Apply();
         return collection;
     }
 
@@ -190,12 +195,14 @@ public class PostmanImporter : ICollectionImporter
         }
     }
 
-    private static Dictionary<string, string> ReadVariables(JsonArray values)
+    /// <param name="secretsOnly">null: mọi biến; true: chỉ biến <c>type: secret</c>; false: trừ biến secret.</param>
+    private static Dictionary<string, string> ReadVariables(JsonArray values, bool? secretsOnly = null)
     {
         Dictionary<string, string> result = new();
         foreach (JsonNode? v in values)
         {
             if (v is null || v.Bool("disabled") || (v["enabled"] is JsonValue && !v.Bool("enabled"))) continue;
+            if (secretsOnly is not null && (v.Str("type") == "secret") != secretsOnly) continue;
             string? key = v.Str("key");
             if (!string.IsNullOrEmpty(key)) result[key] = v.Str("value") ?? string.Empty;
         }

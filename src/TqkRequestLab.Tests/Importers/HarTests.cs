@@ -92,12 +92,15 @@ public class HarTests
 
         string har = new HarExporter().Write(c);
         Assert.True(_importer.CanRead(har));
-        HttpRequestItem back = Assert.Single(_importer.Read(har).Root.Requests);
+        ImportedCollection read = _importer.Read(har);
+        HttpRequestItem back = Assert.Single(read.Root.Requests);
         Assert.Equal("Send form", back.Name);
         Assert.Equal("POST", back.Method);
         Assert.Equal("https://x.test/f?a=1", back.Url);
         Assert.Equal("r", back.Headers["X-Root"]);
-        Assert.Equal("Bearer tok", back.Headers["Authorization"]);
+        // Header nhạy cảm tách sang secret khi nhập.
+        Assert.Equal("{{authorization}}", back.Headers["Authorization"]);
+        Assert.Equal("Bearer tok", read.Secrets["authorization"]);
         Assert.Equal(BodyType.FormUrlEncoded, back.Body.Type);
         Assert.Equal("k=v w", back.Body.Content);
     }

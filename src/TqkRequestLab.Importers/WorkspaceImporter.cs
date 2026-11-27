@@ -24,6 +24,7 @@ public class WorkspaceImporter
     /// <returns>Folder vừa tạo.</returns>
     public WorkspaceFolder Import(Workspace workspace, WorkspaceFolder target, ImportedCollection collection)
     {
+        SaveSecrets(workspace, collection);
         WorkspaceFolder folder = WriteFolder(target, collection.Root);
         foreach (EnvironmentSettings env in collection.Environments)
             MergeEnvironment(workspace, env);
@@ -43,6 +44,63 @@ public class WorkspaceImporter
         foreach (ImportedFolder sub in source.Folders)
             WriteFolder(folder, sub);
         return folder;
+    }
+
+    /// <summary>
+    /// Ghi <see cref="ImportedCollection.Secrets"/> và <see cref="ImportedCollection.EnvironmentSecrets"/> vào <c>.secrets.local.yaml</c>.
+    /// Phải gọi TRƯỚC khi ghi request: tên biến đã có trong workspace với giá trị khác thì đổi sang tên mới
+    /// và sửa luôn tham chiếu <c>{{tên}}</c> trong collection. Secret của environment trùng tên thì giữ giá trị đang có.
+    /// </summary>
+    public void SaveSecrets(Workspace workspace, ImportedCollection collection)
+    {
+        if (collection.Secrets.Count == 0 && collection.EnvironmentSecrets.Count == 0) return;
+        Dictionary<string, string> target = workspace.Secrets.Variables;
+        foreach ((string name, string value) in collection.Secrets.ToList())
+        {
+            if (target.TryGetValue(name, out string? current) && current != value)
+            {
+                string renamed = target.FirstOrDefault(kv => kv.Value == value).Key ?? UniqueName(target, collection.Secrets, name);
+                RenameVariable(collection.Root, name, renamed);
+                collection.Secrets.Remove(name);
+                collection.Secrets[renamed] = value;
+                target[renamed] = value;
+            }
+            else
+            {
+                target[name] = value;
+            }
+        }
+        foreach ((string env, Dictionary<string, string> vars) in collection.EnvironmentSecrets)
+        {
+            if (!workspace.Secrets.Environments.TryGetValue(env, out Dictionary<string, string>? existing))
+                workspace.Secrets.Environments[env] = existing = new();
+            foreach ((string key, string value) in vars) existing.TryAdd(key, value);
+        }
+        _store.SaveSecrets(workspace.Secrets);
+    }
+
+    private static string UniqueName(Dictionary<string, string> a, Dictionary<string, string> b, string baseName)
+    {
+        string name = baseName;
+        for (int i = 2; a.ContainsKey(name) || b.ContainsKey(name); i++) name = baseName + i;
+        return name;
+    }
+
+    /// <summary>Đổi <c>{{old}}</c> thành <c>{{new}}</c> ở những chỗ <see cref="Helpers.SecretExtractor"/> có thể đặt biến (auth, header).</summary>
+    private static void RenameVariable(ImportedFolder folder, string oldName, string newName)
+    {
+        string from = "{{" + oldName + "}}", to = "{{" + newName + "}}";
+        string? Swap(string? s) => s?.Replace(from, to, StringComparison.Ordinal);
+        void Fix(AuthSettings a, Dictionary<string, string> headers)
+        {
+            a.Password = Swap(a.Password);
+            a.Token = Swap(a.Token);
+            a.Value = Swap(a.Value);
+            foreach (string key in headers.Keys.ToList()) headers[key] = Swap(headers[key])!;
+        }
+        Fix(folder.Settings.Auth, folder.Settings.Headers);
+        foreach (HttpRequestItem r in folder.Requests) Fix(r.Auth, r.Headers);
+        foreach (ImportedFolder sub in folder.Folders) RenameVariable(sub, oldName, newName);
     }
 
     private void MergeEnvironment(Workspace workspace, EnvironmentSettings imported)

@@ -19,6 +19,15 @@ public class ImportedCollection
 
     public List<EnvironmentSettings> Environments { get; } = new();
 
+    /// <summary>
+    /// Giá trị nhạy cảm (mật khẩu, token, cookie...) đã tách khỏi request; request chỉ còn <c>{{tên}}</c>.
+    /// Khi nhập vào workspace, các giá trị này ghi vào <c>.secrets.local.yaml</c> (không vào git).
+    /// </summary>
+    public Dictionary<string, string> Secrets { get; } = new();
+
+    /// <summary>Biến environment đánh dấu bí mật (vd Postman <c>type: secret</c>): tên environment → biến.</summary>
+    public Dictionary<string, Dictionary<string, string>> EnvironmentSecrets { get; } = new();
+
     /// <summary>Phần không chuyển được (bỏ qua hoặc chuyển gần đúng), để báo người dùng.</summary>
     public List<string> Warnings { get; } = new();
 

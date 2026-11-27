@@ -65,6 +65,7 @@ public partial class MainViewModel
             string? select;
             if (importer is CurlImporter)
             {
+                new WorkspaceImporter(_store).SaveSecrets(_workspace, collection);
                 select = null;
                 foreach (HttpRequestItem request in collection.Root.Requests)
                     select = _store.CreateRequest(target, request).FilePath;
@@ -75,9 +76,14 @@ public partial class MainViewModel
             }
             Reload(select);
             StatusMessage = _loc.Format("Status.Imported", collection.Root.EnumerateRequests().Count(), _loc["Format." + importer.FormatId]);
+            List<string> notes = new();
+            List<string> moved = collection.Secrets.Keys
+                .Concat(collection.EnvironmentSecrets.SelectMany(e => e.Value.Keys.Select(k => $"{e.Key}: {k}")))
+                .ToList();
+            if (moved.Count > 0) notes.Add(_loc.Format("Dialog.ImportSecretsMoved", string.Join(", ", moved)));
             if (collection.Warnings.Count > 0)
-                _dialogs.ShowInfo(_loc["Dialog.ImportWarnings"] + Environment.NewLine
-                    + string.Join(Environment.NewLine, collection.Warnings.Distinct().Take(20)));
+                notes.Add(_loc["Dialog.ImportWarnings"] + Environment.NewLine + string.Join(Environment.NewLine, collection.Warnings.Distinct().Take(20)));
+            if (notes.Count > 0) _dialogs.ShowInfo(string.Join(Environment.NewLine + Environment.NewLine, notes));
         }
         catch (Exception ex) when (ex is ImportException or IOException or UnauthorizedAccessException)
         {

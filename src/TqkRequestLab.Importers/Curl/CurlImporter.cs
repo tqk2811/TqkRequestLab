@@ -28,6 +28,7 @@ public class CurlImporter : ICollectionImporter
         foreach (List<string> command in SplitCommands(new CurlTokenizer(content).Tokenize()))
             collection.Root.Requests.Add(Parse(command, collection.Warnings));
         if (collection.Root.Requests.Count == 0) throw new ImportException("No curl command found.");
+        new SecretExtractor(collection).Apply();
         return collection;
     }
 
