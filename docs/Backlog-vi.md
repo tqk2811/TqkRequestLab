@@ -25,7 +25,27 @@ Importer (cURL `-F`, Postman `formdata`/`file`, Insomnia/HAR/OpenAPI multipart) 
 
 ## [Vừa] Import: OAuth2, script và template tag chưa chuyển được
 
-OpenAPI `oauth2`/`openIdConnect` và auth OAuth2 của Postman/Insomnia đang thay bằng Bearer `{{token}}` hoặc kế thừa, kèm lưu ý. Script pre-request/test của Postman và template tag `{% ... %}` của Insomnia giữ nguyên văn bản hoặc bỏ. Làm cùng bước 5 (OAuth2, Jint).
+OpenAPI `oauth2`/`openIdConnect` và auth OAuth2 của Postman/Insomnia đang thay bằng Bearer `{{token}}` hoặc kế thừa, kèm lưu ý. Script pre-request/test của Postman và template tag `{% ... %}` của Insomnia giữ nguyên văn bản hoặc bỏ. Bước 5 đã có `auth.type: oauth2` và `scripts.preRequest/test` (API `trl.*`), nên giờ có thể map: OAuth2 client credentials/authorization code sang `oauth2`, script Postman `pm.*` dịch phần đơn giản (`pm.environment/variables`, `pm.test`, `pm.expect`, `pm.response`) sang `trl.*`.
+
+## [Vừa] OAuth2: kiểu cấp và tình huống chưa làm
+
+Chưa có password grant, implicit, device code, `client_secret_post`/JWT client assertion, PKCE tắt được cho server cũ, audience/resource. Token chỉ refresh khi gửi request; kết nối WebSocket đang mở không tự đổi token. CLI dùng authorization code sẽ mở trình duyệt (không hợp CI): cần cờ chỉ dùng token đã lưu hoặc báo lỗi rõ. Token lưu dạng rõ trong `.trl/oauth2-tokens.json` (đã gitignore); cân nhắc DPAPI.
+
+## [Vừa] Script: API còn thiếu
+
+Chưa có gửi request phụ trong script (`trl.sendRequest`), không `await`/Promise, chưa đọc/ghi environment bền vững (biến `trl.variables.set` chỉ sống trong phiên app hoặc một lượt chạy collection, chưa có chỗ xem/xoá trong UI), chưa có script cấp folder/workspace, chưa có thư viện (crypto, base64 tiện dụng). Màu tô cú pháp JS theme tối chung vấn đề với mục AvalonEdit.
+
+## [Thấp] Runner/CLI: tuỳ chọn còn thiếu
+
+Runner chưa có lặp nhiều lần/data file (CSV/JSON), delay giữa request, chọn từng request để chạy; WebSocket/SSE trong runner chạy tới khi hết `RequestTimeout` (CLI `--timeout`, mặc định 30 giây). CLI chưa có `--var name=value`, reporter HTML, và chưa đóng gói thành dotnet tool.
+
+## [Vừa] Git trong app: phần chưa làm
+
+Push/pull chỉ hỗ trợ HTTPS qua credential helper của máy (`git credential fill`, GCM trên Windows); remote SSH không dùng được với LibGit2Sharp (cần ssh agent/libssh2 build riêng hoặc gọi `git` CLI). Pull gặp xung đột chỉ báo lỗi, phải giải ngoài app. Chưa có đổi/tạo nhánh, stash, xem lịch sử, stage từng hunk, đặt upstream cho nhánh mới (nhánh chưa có upstream không push được).
+
+## [Thấp] Test UI cho cửa sổ chạy collection, git và đổi job tiến trình
+
+`RunnerViewModel`, `GitViewModel`, `ShellBrowserLauncher`/`ChildProcessJob.StartOutsideJob` (trình duyệt OAuth2 không bị giết khi đóng app) và việc editor WebSocket bắt kịp phiên đóng ngay sau khi kết nối chưa có test tự động vì project test không tham chiếu project WPF; hiện chỉ kiểm bằng snapshot/tay.
 
 ## [Vừa] Export: environment và biến folder ở định dạng không có chỗ chứa
 
