@@ -7,6 +7,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TqkRequestLab.Core", "TqkRe
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TqkRequestLab.Storage", "TqkRequestLab.Storage\TqkRequestLab.Storage.csproj", "{B7A1A342-341C-4554-85A4-0EB17965165C}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TqkRequestLab.Protocols.Http", "TqkRequestLab.Protocols.Http\TqkRequestLab.Protocols.Http.csproj", "{D7BF5D09-9136-47F4-A85E-15C6E2E19B17}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -41,6 +43,18 @@ Global
 		{B7A1A342-341C-4554-85A4-0EB17965165C}.Release|x64.Build.0 = Release|Any CPU
 		{B7A1A342-341C-4554-85A4-0EB17965165C}.Release|x86.ActiveCfg = Release|Any CPU
 		{B7A1A342-341C-4554-85A4-0EB17965165C}.Release|x86.Build.0 = Release|Any CPU
+		{D7BF5D09-9136-47F4-A85E-15C6E2E19B17}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D7BF5D09-9136-47F4-A85E-15C6E2E19B17}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D7BF5D09-9136-47F4-A85E-15C6E2E19B17}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{D7BF5D09-9136-47F4-A85E-15C6E2E19B17}.Debug|x64.Build.0 = Debug|Any CPU
+		{D7BF5D09-9136-47F4-A85E-15C6E2E19B17}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{D7BF5D09-9136-47F4-A85E-15C6E2E19B17}.Debug|x86.Build.0 = Debug|Any CPU
+		{D7BF5D09-9136-47F4-A85E-15C6E2E19B17}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D7BF5D09-9136-47F4-A85E-15C6E2E19B17}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D7BF5D09-9136-47F4-A85E-15C6E2E19B17}.Release|x64.ActiveCfg = Release|Any CPU
+		{D7BF5D09-9136-47F4-A85E-15C6E2E19B17}.Release|x64.Build.0 = Release|Any CPU
+		{D7BF5D09-9136-47F4-A85E-15C6E2E19B17}.Release|x86.ActiveCfg = Release|Any CPU
+		{D7BF5D09-9136-47F4-A85E-15C6E2E19B17}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
