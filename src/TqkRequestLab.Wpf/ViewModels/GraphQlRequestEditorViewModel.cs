@@ -81,8 +81,13 @@ public partial class GraphQlRequestEditorViewModel : HttpAuthEditorBase
         SchemaStatus = _loc["GraphQl.LoadingSchema"];
         try
         {
+            await _host.AuthorizeAsync(context, CancellationToken.None);
             Schema = await _introspector.LoadAsync(context, _schemaCts.Token);
             SchemaStatus = _loc.Format("GraphQl.SchemaLoaded", Schema.Types.Count);
+        }
+        catch (Automation.OAuth2.OAuth2Exception ex)
+        {
+            SchemaStatus = _loc.Format("GraphQl.SchemaFailed", "OAuth2: " + ex.Message);
         }
         catch (GraphQlIntrospectionException ex)
         {

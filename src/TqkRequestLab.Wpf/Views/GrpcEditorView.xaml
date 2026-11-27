@@ -6,6 +6,7 @@
              xmlns:vm="clr-namespace:TqkRequestLab.Wpf.ViewModels"
              xmlns:b="clr-namespace:TqkRequestLab.Wpf.Behaviors"
              xmlns:l="clr-namespace:TqkRequestLab.Wpf.Localization"
+             xmlns:views="clr-namespace:TqkRequestLab.Wpf.Views"
              xmlns:ae="http://icsharpcode.net/sharpdevelop/avalonedit"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:GrpcRequestEditorViewModel}">
@@ -151,6 +152,9 @@
                     <CheckBox Content="{l:Loc Grpc.IgnoreCertificateErrors}" IsChecked="{Binding IgnoreCertificateErrors}" />
                     <TextBlock Margin="0,14,0,0" Foreground="{DynamicResource Brush.TextMuted}" TextWrapping="Wrap" Text="{l:Loc Grpc.TlsHint}" />
                 </StackPanel>
+            </TabItem>
+            <TabItem Header="{l:Loc Tab.Scripts}">
+                <views:ScriptsPanel />
             </TabItem>
         </TabControl>
     </Grid>

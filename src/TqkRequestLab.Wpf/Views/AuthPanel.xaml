@@ -24,6 +24,20 @@
             <DockPanel Margin="0,0,0,6"><TextBlock Text="{l:Loc Auth.Value}" Width="90" VerticalAlignment="Center" /><TextBox Text="{Binding ApiKeyValue, UpdateSourceTrigger=PropertyChanged}" /></DockPanel>
             <DockPanel><TextBlock Text="{l:Loc Auth.AddTo}" Width="90" VerticalAlignment="Center" /><ComboBox Width="130" HorizontalAlignment="Left" ItemsSource="{x:Static vm:RequestEditorViewModel.ApiKeyLocations}" SelectedItem="{Binding ApiKeyIn}" /></DockPanel>
         </StackPanel>
+        <StackPanel Visibility="{Binding IsOAuth2, Converter={StaticResource BoolToVisibility}}">
+            <DockPanel Margin="0,0,0,6"><TextBlock Text="{l:Loc Auth.GrantType}" Width="110" VerticalAlignment="Center" /><ComboBox Width="190" HorizontalAlignment="Left" ItemsSource="{x:Static vm:RequestEditorViewModel.GrantTypes}" SelectedItem="{Binding GrantType}" /></DockPanel>
+            <DockPanel Margin="0,0,0,6" Visibility="{Binding IsAuthorizationCode, Converter={StaticResource BoolToVisibility}}"><TextBlock Text="{l:Loc Auth.AuthorizationUrl}" Width="110" VerticalAlignment="Center" /><TextBox Text="{Binding AuthorizationUrl, UpdateSourceTrigger=PropertyChanged}" /></DockPanel>
+            <DockPanel Margin="0,0,0,6"><TextBlock Text="{l:Loc Auth.TokenUrl}" Width="110" VerticalAlignment="Center" /><TextBox Text="{Binding TokenUrl, UpdateSourceTrigger=PropertyChanged}" /></DockPanel>
+            <DockPanel Margin="0,0,0,6"><TextBlock Text="{l:Loc Auth.ClientId}" Width="110" VerticalAlignment="Center" /><TextBox Text="{Binding ClientId, UpdateSourceTrigger=PropertyChanged}" /></DockPanel>
+            <DockPanel Margin="0,0,0,6"><TextBlock Text="{l:Loc Auth.ClientSecret}" Width="110" VerticalAlignment="Center" /><TextBox Text="{Binding ClientSecret, UpdateSourceTrigger=PropertyChanged}" /></DockPanel>
+            <DockPanel Margin="0,0,0,6"><TextBlock Text="{l:Loc Auth.Scope}" Width="110" VerticalAlignment="Center" /><TextBox Text="{Binding Scope, UpdateSourceTrigger=PropertyChanged}" /></DockPanel>
+            <DockPanel Margin="0,0,0,6" Visibility="{Binding IsAuthorizationCode, Converter={StaticResource BoolToVisibility}}"><TextBlock Text="{l:Loc Auth.RedirectUri}" Width="110" VerticalAlignment="Center" /><TextBox Text="{Binding RedirectUri, UpdateSourceTrigger=PropertyChanged}" ToolTip="{l:Loc Auth.RedirectUriTooltip}" /></DockPanel>
+            <StackPanel Orientation="Horizontal" Margin="110,2,0,0">
+                <Button Content="{l:Loc Auth.GetToken}" Command="{Binding DataContext.GetOAuthTokenCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+                <Button Content="{l:Loc Auth.ClearToken}" Margin="6,0,0,0" Command="{Binding DataContext.ClearOAuthTokenCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+            </StackPanel>
+            <TextBlock Margin="110,6,0,0" Text="{Binding OAuthStatus}" Foreground="{DynamicResource Brush.TextMuted}" TextWrapping="Wrap" />
+        </StackPanel>
         <TextBlock Margin="0,14,0,0" Foreground="{DynamicResource Brush.TextMuted}" TextWrapping="Wrap" Text="{l:Loc Auth.Hint}" />
     </StackPanel>
 </UserControl>

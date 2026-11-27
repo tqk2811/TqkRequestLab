@@ -6,6 +6,7 @@
              xmlns:vm="clr-namespace:TqkRequestLab.Wpf.ViewModels"
              xmlns:b="clr-namespace:TqkRequestLab.Wpf.Behaviors"
              xmlns:l="clr-namespace:TqkRequestLab.Wpf.Localization"
+             xmlns:views="clr-namespace:TqkRequestLab.Wpf.Views"
              xmlns:ae="http://icsharpcode.net/sharpdevelop/avalonedit"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:McpRequestEditorViewModel}">
@@ -195,6 +196,9 @@
                         <TextBlock Margin="0,12,0,0" Foreground="{DynamicResource Brush.TextMuted}" TextWrapping="Wrap" Text="{l:Loc Mcp.SettingsHint}" />
                     </StackPanel>
                 </ScrollViewer>
+            </TabItem>
+            <TabItem Header="{l:Loc Tab.Scripts}">
+                <views:ScriptsPanel />
             </TabItem>
         </TabControl>
     </Grid>

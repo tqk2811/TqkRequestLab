@@ -184,4 +184,61 @@
   <data name="Ws.ClearLog" xml:space="preserve"><value>Xoá</value></data>
   <data name="Ws.Log" xml:space="preserve"><value>Tin nhắn</value></data>
   <data name="Mcp.SettingsChanged" xml:space="preserve"><value>Cấu hình kết nối hoặc environment đã đổi từ lúc Kết nối; gửi bằng kết nối tạm. Bấm Kết nối lại để dùng lại kết nối.</value></data>
+  <data name="Tab.Scripts" xml:space="preserve"><value>Script</value></data>
+  <data name="Script.PreRequest" xml:space="preserve"><value>Script trước khi gửi</value></data>
+  <data name="Script.Test" xml:space="preserve"><value>Script kiểm tra (test)</value></data>
+  <data name="Script.Hint" xml:space="preserve"><value>JavaScript. trl.variables.get/set, trl.request (method, url, headers, body), trl.response (status, headers, body, json()), trl.test(tên, hàm), trl.expect(x).toBe(y), console.log. Giới hạn 5 giây và 64 MB.</value></data>
+  <data name="Tab.Tests" xml:space="preserve"><value>Kiểm tra</value></data>
+  <data name="Test.Pass" xml:space="preserve"><value>ĐẠT</value></data>
+  <data name="Test.Fail" xml:space="preserve"><value>LỖI</value></data>
+  <data name="Test.Output" xml:space="preserve"><value>Kết quả script</value></data>
+  <data name="App.RunFolder" xml:space="preserve"><value>Chạy folder</value></data>
+  <data name="App.RunFolderTooltip" xml:space="preserve"><value>Chạy lần lượt mọi request trong folder đang chọn, kèm script và test</value></data>
+  <data name="App.Git" xml:space="preserve"><value>Git</value></data>
+  <data name="App.GitTooltip" xml:space="preserve"><value>Thay đổi, diff, commit, pull và push của repo chứa workspace</value></data>
+  <data name="Auth.GrantType" xml:space="preserve"><value>Kiểu cấp</value></data>
+  <data name="Auth.AuthorizationUrl" xml:space="preserve"><value>URL đăng nhập</value></data>
+  <data name="Auth.TokenUrl" xml:space="preserve"><value>URL token</value></data>
+  <data name="Auth.ClientId" xml:space="preserve"><value>Client ID</value></data>
+  <data name="Auth.ClientSecret" xml:space="preserve"><value>Client secret</value></data>
+  <data name="Auth.Scope" xml:space="preserve"><value>Scope</value></data>
+  <data name="Auth.RedirectUri" xml:space="preserve"><value>Redirect URI</value></data>
+  <data name="Auth.RedirectUriTooltip" xml:space="preserve"><value>Chỉ địa chỉ loopback, vd http://127.0.0.1:8765/callback. Để trống: cổng ngẫu nhiên.</value></data>
+  <data name="Auth.GetToken" xml:space="preserve"><value>Lấy token mới</value></data>
+  <data name="Auth.ClearToken" xml:space="preserve"><value>Xoá token</value></data>
+  <data name="Auth.TokenFetching" xml:space="preserve"><value>Đang lấy token... (đăng nhập xong trong trình duyệt nếu nó mở ra)</value></data>
+  <data name="Auth.TokenFailed" xml:space="preserve"><value>Không lấy được token: {0}</value></data>
+  <data name="Auth.TokenCleared" xml:space="preserve"><value>Đã xoá token. Lần gửi sau sẽ lấy token mới.</value></data>
+  <data name="Auth.TokenExpires" xml:space="preserve"><value>Đã lưu token trong .trl/, hết hạn {0}.</value></data>
+  <data name="Auth.TokenNoExpiry" xml:space="preserve"><value>Đã lưu token trong .trl/ (server không báo hạn).</value></data>
+  <data name="Status.Tests" xml:space="preserve"><value> · test đạt {0}/{1}</value></data>
+  <data name="Runner.Title" xml:space="preserve"><value>Chạy collection</value></data>
+  <data name="Runner.Start" xml:space="preserve"><value>Chạy</value></data>
+  <data name="Runner.Stop" xml:space="preserve"><value>Dừng</value></data>
+  <data name="Runner.StopOnFailure" xml:space="preserve"><value>Dừng ở lỗi đầu tiên</value></data>
+  <data name="Runner.Col.Result" xml:space="preserve"><value>Kết quả</value></data>
+  <data name="Runner.Col.Kind" xml:space="preserve"><value>Loại</value></data>
+  <data name="Runner.Col.Status" xml:space="preserve"><value>Trạng thái</value></data>
+  <data name="Runner.Ready" xml:space="preserve"><value>Sẵn sàng {0} request.</value></data>
+  <data name="Runner.Running" xml:space="preserve"><value>Đang chạy...</value></data>
+  <data name="Runner.Summary" xml:space="preserve"><value>{0} đạt, {1} lỗi · test {2}/{3} · {4:0.##} giây</value></data>
+  <data name="Runner.SummaryStopped" xml:space="preserve"><value>Đã dừng: {0} đạt, {1} lỗi · test {2}/{3} · {4:0.##} giây</value></data>
+  <data name="Runner.State.Pending" xml:space="preserve"><value>Chờ</value></data>
+  <data name="Runner.State.Running" xml:space="preserve"><value>Đang chạy</value></data>
+  <data name="Runner.State.Passed" xml:space="preserve"><value>Đạt</value></data>
+  <data name="Runner.State.Failed" xml:space="preserve"><value>Lỗi</value></data>
+  <data name="Runner.State.Skipped" xml:space="preserve"><value>Bỏ qua</value></data>
+  <data name="Git.Title" xml:space="preserve"><value>Git</value></data>
+  <data name="Git.Pull" xml:space="preserve"><value>Pull</value></data>
+  <data name="Git.Push" xml:space="preserve"><value>Push</value></data>
+  <data name="Git.Commit" xml:space="preserve"><value>Commit</value></data>
+  <data name="Git.CommitMessage" xml:space="preserve"><value>Nội dung commit</value></data>
+  <data name="Git.Changes" xml:space="preserve"><value>Thay đổi</value></data>
+  <data name="Git.NotRepository" xml:space="preserve"><value>Workspace không nằm trong repo git nào.</value></data>
+  <data name="Git.Branch" xml:space="preserve"><value>Nhánh {0} (chưa có upstream)</value></data>
+  <data name="Git.BranchTracking" xml:space="preserve"><value>Nhánh {0} · {1} chưa push, {2} chưa pull</value></data>
+  <data name="Git.Committed" xml:space="preserve"><value>Đã commit {0}.</value></data>
+  <data name="Git.Pulled" xml:space="preserve"><value>Pull: {0}.</value></data>
+  <data name="Git.Pushed" xml:space="preserve"><value>Đã push.</value></data>
+  <data name="Git.Working" xml:space="preserve"><value>Đang chạy...</value></data>
 </root>

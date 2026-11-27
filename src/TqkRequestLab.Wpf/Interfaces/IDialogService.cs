@@ -21,6 +21,12 @@ public interface IDialogService
 
     void SetClipboardText(string text);
 
+    /// <summary>Mở cửa sổ chạy collection (không modal).</summary>
+    void ShowRunner(ViewModels.RunnerViewModel viewModel);
+
+    /// <summary>Mở cửa sổ git (không modal).</summary>
+    void ShowGit(ViewModels.GitViewModel viewModel);
+
     void ShowInfo(string message);
 
     void ShowError(string message);

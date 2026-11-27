@@ -19,7 +19,7 @@ namespace TqkRequestLab.Wpf.Diagnostics;
 /// Mở cửa sổ chính (ngoài màn hình) với workspace mẫu, lần lượt áp Light/Dark × en/vi, render bằng
 /// <see cref="RenderTargetBitmap"/> ra PNG rồi thoát. Không đụng settings.json thật của người dùng.
 /// </summary>
-public class SnapshotRenderer
+public partial class SnapshotRenderer
 {
     public const string Switch = "--render-snapshots";
 
@@ -86,6 +86,7 @@ public class SnapshotRenderer
                 RenderGrpc(window, vm, $"grpc-{theme.ToString().ToLowerInvariant()}-{lang}.png");
                 RenderMcp(window, vm, $"mcp-{theme.ToString().ToLowerInvariant()}-{lang}.png");
                 RenderStreaming(window, vm, theme.ToString().ToLowerInvariant(), lang);
+                RenderAdvanced(window, vm, workspace, theme.ToString().ToLowerInvariant(), lang);
                 SelectHttp(window, vm);
 
                 PromptWindow prompt = new(LocalizationManager.Instance["Dialog.NewRequest"],
@@ -118,7 +119,13 @@ public class SnapshotRenderer
         }
 
         window.Close();
-        try { Directory.Delete(scratch, true); } catch (IOException) { }
+        try
+        {
+            // Snapshot git tạo object chỉ đọc trong workspace mẫu.
+            foreach (string f in Directory.EnumerateFiles(scratch, "*", SearchOption.AllDirectories)) File.SetAttributes(f, FileAttributes.Normal);
+            Directory.Delete(scratch, true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 
     private static RequestNodeViewModel? FindRequest(IEnumerable<TreeNodeViewModel> nodes, Func<RequestItem, bool> match)

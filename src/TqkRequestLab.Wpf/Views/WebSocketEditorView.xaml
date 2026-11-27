@@ -67,6 +67,9 @@
             <TabItem Header="{l:Loc Tab.Auth}">
                 <views:AuthPanel />
             </TabItem>
+            <TabItem Header="{l:Loc Tab.Scripts}">
+                <views:ScriptsPanel />
+            </TabItem>
         </TabControl>
         <GridSplitter Grid.Row="4" HorizontalAlignment="Stretch" Background="Transparent" />
         <DockPanel Grid.Row="5">

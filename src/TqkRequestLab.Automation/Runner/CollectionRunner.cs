@@ -25,6 +25,9 @@ public class CollectionRunner
     /// <summary>Thời gian tối đa cho một request (kể cả script); null là không giới hạn. Stream (SSE...) cần giới hạn này để không chạy mãi.</summary>
     public TimeSpan? RequestTimeout { get; set; }
 
+    /// <summary>Gọi ngay trước khi chạy từng request (trên thread của runner), để giao diện đánh dấu "đang chạy".</summary>
+    public Action<WorkspaceRequest>? Starting { get; set; }
+
     /// <summary>Danh sách request sẽ chạy, đúng thứ tự.</summary>
     public static IReadOnlyList<(WorkspaceRequest Request, string Path)> Plan(WorkspaceFolder folder)
     {
@@ -47,6 +50,7 @@ public class CollectionRunner
         foreach ((WorkspaceRequest request, string path) in Plan(folder))
         {
             if (cancellationToken.IsCancellationRequested) { stopped = true; break; }
+            Starting?.Invoke(request);
             Stopwatch sw = Stopwatch.StartNew();
             RequestRunResult run;
             using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);

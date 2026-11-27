@@ -184,4 +184,61 @@
   <data name="Ws.ClearLog" xml:space="preserve"><value>Clear</value></data>
   <data name="Ws.Log" xml:space="preserve"><value>Messages</value></data>
   <data name="Mcp.SettingsChanged" xml:space="preserve"><value>Connection settings or environment changed since Connect; sending over a temporary connection. Connect again to reuse it.</value></data>
+  <data name="Tab.Scripts" xml:space="preserve"><value>Scripts</value></data>
+  <data name="Script.PreRequest" xml:space="preserve"><value>Pre-request script</value></data>
+  <data name="Script.Test" xml:space="preserve"><value>Test script</value></data>
+  <data name="Script.Hint" xml:space="preserve"><value>JavaScript. trl.variables.get/set, trl.request (method, url, headers, body), trl.response (status, headers, body, json()), trl.test(name, fn), trl.expect(x).toBe(y), console.log. Limited to 5 s and 64 MB.</value></data>
+  <data name="Tab.Tests" xml:space="preserve"><value>Tests</value></data>
+  <data name="Test.Pass" xml:space="preserve"><value>PASS</value></data>
+  <data name="Test.Fail" xml:space="preserve"><value>FAIL</value></data>
+  <data name="Test.Output" xml:space="preserve"><value>Script output</value></data>
+  <data name="App.RunFolder" xml:space="preserve"><value>Run folder</value></data>
+  <data name="App.RunFolderTooltip" xml:space="preserve"><value>Run every request of the selected folder in order, with scripts and tests</value></data>
+  <data name="App.Git" xml:space="preserve"><value>Git</value></data>
+  <data name="App.GitTooltip" xml:space="preserve"><value>Changes, diff, commit, pull and push of the workspace repository</value></data>
+  <data name="Auth.GrantType" xml:space="preserve"><value>Grant type</value></data>
+  <data name="Auth.AuthorizationUrl" xml:space="preserve"><value>Auth URL</value></data>
+  <data name="Auth.TokenUrl" xml:space="preserve"><value>Token URL</value></data>
+  <data name="Auth.ClientId" xml:space="preserve"><value>Client ID</value></data>
+  <data name="Auth.ClientSecret" xml:space="preserve"><value>Client secret</value></data>
+  <data name="Auth.Scope" xml:space="preserve"><value>Scope</value></data>
+  <data name="Auth.RedirectUri" xml:space="preserve"><value>Redirect URI</value></data>
+  <data name="Auth.RedirectUriTooltip" xml:space="preserve"><value>Loopback address only, e.g. http://127.0.0.1:8765/callback. Empty: random port.</value></data>
+  <data name="Auth.GetToken" xml:space="preserve"><value>Get new token</value></data>
+  <data name="Auth.ClearToken" xml:space="preserve"><value>Clear token</value></data>
+  <data name="Auth.TokenFetching" xml:space="preserve"><value>Getting token... (finish signing in in the browser if it opened)</value></data>
+  <data name="Auth.TokenFailed" xml:space="preserve"><value>Could not get token: {0}</value></data>
+  <data name="Auth.TokenCleared" xml:space="preserve"><value>Token cleared. The next send gets a new one.</value></data>
+  <data name="Auth.TokenExpires" xml:space="preserve"><value>Token saved in .trl/, expires {0}.</value></data>
+  <data name="Auth.TokenNoExpiry" xml:space="preserve"><value>Token saved in .trl/ (no expiry given).</value></data>
+  <data name="Status.Tests" xml:space="preserve"><value> · tests {0}/{1} passed</value></data>
+  <data name="Runner.Title" xml:space="preserve"><value>Collection runner</value></data>
+  <data name="Runner.Start" xml:space="preserve"><value>Run</value></data>
+  <data name="Runner.Stop" xml:space="preserve"><value>Stop</value></data>
+  <data name="Runner.StopOnFailure" xml:space="preserve"><value>Stop at first failure</value></data>
+  <data name="Runner.Col.Result" xml:space="preserve"><value>Result</value></data>
+  <data name="Runner.Col.Kind" xml:space="preserve"><value>Kind</value></data>
+  <data name="Runner.Col.Status" xml:space="preserve"><value>Status</value></data>
+  <data name="Runner.Ready" xml:space="preserve"><value>{0} request(s) ready.</value></data>
+  <data name="Runner.Running" xml:space="preserve"><value>Running...</value></data>
+  <data name="Runner.Summary" xml:space="preserve"><value>{0} passed, {1} failed · tests {2}/{3} · {4:0.##} s</value></data>
+  <data name="Runner.SummaryStopped" xml:space="preserve"><value>Stopped: {0} passed, {1} failed · tests {2}/{3} · {4:0.##} s</value></data>
+  <data name="Runner.State.Pending" xml:space="preserve"><value>Waiting</value></data>
+  <data name="Runner.State.Running" xml:space="preserve"><value>Running</value></data>
+  <data name="Runner.State.Passed" xml:space="preserve"><value>Passed</value></data>
+  <data name="Runner.State.Failed" xml:space="preserve"><value>Failed</value></data>
+  <data name="Runner.State.Skipped" xml:space="preserve"><value>Skipped</value></data>
+  <data name="Git.Title" xml:space="preserve"><value>Git</value></data>
+  <data name="Git.Pull" xml:space="preserve"><value>Pull</value></data>
+  <data name="Git.Push" xml:space="preserve"><value>Push</value></data>
+  <data name="Git.Commit" xml:space="preserve"><value>Commit</value></data>
+  <data name="Git.CommitMessage" xml:space="preserve"><value>Commit message</value></data>
+  <data name="Git.Changes" xml:space="preserve"><value>Changes</value></data>
+  <data name="Git.NotRepository" xml:space="preserve"><value>The workspace is not inside a git repository.</value></data>
+  <data name="Git.Branch" xml:space="preserve"><value>Branch {0} (no upstream)</value></data>
+  <data name="Git.BranchTracking" xml:space="preserve"><value>Branch {0} · {1} to push, {2} to pull</value></data>
+  <data name="Git.Committed" xml:space="preserve"><value>Committed {0}.</value></data>
+  <data name="Git.Pulled" xml:space="preserve"><value>Pull: {0}.</value></data>
+  <data name="Git.Pushed" xml:space="preserve"><value>Pushed.</value></data>
+  <data name="Git.Working" xml:space="preserve"><value>Working...</value></data>
 </root>

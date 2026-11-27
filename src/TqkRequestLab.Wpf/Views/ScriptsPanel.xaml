@@ -1,0 +1,30 @@
+<!-- Script pre-request/test của mọi loại request; DataContext là RequestEditorBase. -->
+<UserControl x:Class="TqkRequestLab.Wpf.Views.ScriptsPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:b="clr-namespace:TqkRequestLab.Wpf.Behaviors"
+             xmlns:l="clr-namespace:TqkRequestLab.Wpf.Localization"
+             xmlns:ae="http://icsharpcode.net/sharpdevelop/avalonedit">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <TextBlock Grid.Row="0" Text="{l:Loc Script.PreRequest}" FontWeight="SemiBold" Margin="0,0,0,4" />
+        <Border Grid.Row="1" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" CornerRadius="6">
+            <ae:TextEditor ShowLineNumbers="True" SyntaxHighlighting="JavaScript" FontFamily="Cascadia Mono, Consolas"
+                           HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                           b:AvalonEditBinding.Text="{Binding PreRequestScript}" />
+        </Border>
+        <TextBlock Grid.Row="2" Text="{l:Loc Script.Test}" FontWeight="SemiBold" Margin="0,8,0,4" />
+        <Border Grid.Row="3" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" CornerRadius="6">
+            <ae:TextEditor ShowLineNumbers="True" SyntaxHighlighting="JavaScript" FontFamily="Cascadia Mono, Consolas"
+                           HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                           b:AvalonEditBinding.Text="{Binding TestScript}" />
+        </Border>
+        <TextBlock Grid.Row="4" Margin="0,6,0,0" Text="{l:Loc Script.Hint}" Foreground="{DynamicResource Brush.TextMuted}" TextWrapping="Wrap" />
+    </Grid>
+</UserControl>

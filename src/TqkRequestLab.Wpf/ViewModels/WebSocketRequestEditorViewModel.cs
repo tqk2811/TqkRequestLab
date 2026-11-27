@@ -88,8 +88,19 @@ public partial class WebSocketRequestEditorViewModel : HttpAuthEditorBase
         WebSocketRequestItem draft = (WebSocketRequestItem)Model.Clone();
         WriteTo(draft);
         RequestExecutionContext context = _host.BuildContext(draft, Node.Request.Parent);
-        _connectCts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         IsBusy = true;
+        try
+        {
+            // Đăng nhập OAuth2 trong trình duyệt có thể lâu hơn hạn kết nối, nên lấy token trước khi đếm giờ.
+            await _host.AuthorizeAsync(context, CancellationToken.None);
+        }
+        catch (Automation.OAuth2.OAuth2Exception ex)
+        {
+            ConnectionStatus = _loc.Format("Ws.ConnectFailed", "OAuth2: " + ex.Message);
+            IsBusy = false;
+            return;
+        }
+        _connectCts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         ConnectionStatus = _loc["Ws.Connecting"];
         try
         {

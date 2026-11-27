@@ -10,6 +10,7 @@ public partial class RequestEditorViewModel : HttpAuthEditorBase
     public static IReadOnlyList<string> Methods { get; } = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"];
     public static IReadOnlyList<AuthType> AuthTypes { get; } = Enum.GetValues<AuthType>();
     public static IReadOnlyList<BodyType> BodyTypes { get; } = Enum.GetValues<BodyType>();
+    public static IReadOnlyList<OAuth2GrantType> GrantTypes { get; } = Enum.GetValues<OAuth2GrantType>();
     public static IReadOnlyList<ApiKeyLocation> ApiKeyLocations { get; } = Enum.GetValues<ApiKeyLocation>();
 
     public RequestEditorViewModel(RequestNodeViewModel node)

@@ -82,21 +82,27 @@
         </Grid.RowDefinitions>
 
         <!-- Thanh công cụ -->
-        <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,4,0,8">
-            <Button DockPanel.Dock="Left" Content="{l:Loc App.OpenFolder}" Command="{Binding OpenFolderCommand}" ToolTip="Ctrl+O" />
-            <Button DockPanel.Dock="Left" Content="{l:Loc App.NewRequest}" Margin="6,0,0,0" Command="{Binding NewRequestCommand}" IsEnabled="{Binding HasWorkspace}" />
-            <Button DockPanel.Dock="Left" Content="{l:Loc App.NewGrpc}" Margin="6,0,0,0" Command="{Binding NewGrpcRequestCommand}" IsEnabled="{Binding HasWorkspace}" ToolTip="{l:Loc App.NewGrpcTooltip}" />
-            <Button DockPanel.Dock="Left" Content="{l:Loc App.NewMcp}" Margin="6,0,0,0" Command="{Binding NewMcpRequestCommand}" IsEnabled="{Binding HasWorkspace}" ToolTip="{l:Loc App.NewMcpTooltip}" />
-            <Button DockPanel.Dock="Left" Content="{l:Loc App.NewGraphQl}" Margin="6,0,0,0" Command="{Binding NewGraphQlRequestCommand}" IsEnabled="{Binding HasWorkspace}" ToolTip="{l:Loc App.NewGraphQlTooltip}" />
-            <Button DockPanel.Dock="Left" Content="{l:Loc App.NewWebSocket}" Margin="6,0,0,0" Command="{Binding NewWebSocketRequestCommand}" IsEnabled="{Binding HasWorkspace}" ToolTip="{l:Loc App.NewWebSocketTooltip}" />
-            <Button DockPanel.Dock="Left" Content="{l:Loc App.NewSse}" Margin="6,0,0,0" Command="{Binding NewSseRequestCommand}" IsEnabled="{Binding HasWorkspace}" ToolTip="{l:Loc App.NewSseTooltip}" />
-            <Button DockPanel.Dock="Left" Content="{l:Loc App.NewFolder}" Margin="6,0,0,0" Command="{Binding NewFolderCommand}" IsEnabled="{Binding HasWorkspace}" />
-            <Button DockPanel.Dock="Left" Content="{l:Loc App.Reload}" Margin="6,0,0,0" Command="{Binding ReloadWorkspaceCommand}" IsEnabled="{Binding HasWorkspace}" ToolTip="F5" />
-            <Rectangle DockPanel.Dock="Left" Width="1" Margin="10,4" Fill="{DynamicResource Brush.Border}" />
-            <Button DockPanel.Dock="Left" Content="{l:Loc App.Import}" Command="{Binding ImportFileCommand}" IsEnabled="{Binding HasWorkspace}" ToolTip="{l:Loc App.ImportTooltip}" />
-            <Button DockPanel.Dock="Left" Content="{l:Loc App.ImportText}" Margin="6,0,0,0" Command="{Binding ImportTextCommand}" IsEnabled="{Binding HasWorkspace}" />
-            <Button DockPanel.Dock="Left" Content="{l:Loc App.Export}" Margin="6,0,0,0" Command="{Binding ExportCommand}" IsEnabled="{Binding HasWorkspace}" ToolTip="{l:Loc App.ExportTooltip}" />
-            <Button DockPanel.Dock="Right" Content="{l:Loc App.Save}" Command="{Binding SaveCommand}" ToolTip="Ctrl+S" />
+        <!-- Nút bên trái nằm trong WrapPanel: cửa sổ hẹp thì xuống dòng thay vì bị cắt. -->
+        <DockPanel Grid.Row="0" Margin="0,4,0,8">
+            <Button DockPanel.Dock="Right" VerticalAlignment="Top" Content="{l:Loc App.Save}" Command="{Binding SaveCommand}" ToolTip="Ctrl+S" />
+            <WrapPanel>
+                <Button Content="{l:Loc App.OpenFolder}" Command="{Binding OpenFolderCommand}" ToolTip="Ctrl+O" />
+                <Button Content="{l:Loc App.NewRequest}" Margin="6,0,0,0" Command="{Binding NewRequestCommand}" IsEnabled="{Binding HasWorkspace}" />
+                <Button Content="{l:Loc App.NewGrpc}" Margin="6,0,0,0" Command="{Binding NewGrpcRequestCommand}" IsEnabled="{Binding HasWorkspace}" ToolTip="{l:Loc App.NewGrpcTooltip}" />
+                <Button Content="{l:Loc App.NewMcp}" Margin="6,0,0,0" Command="{Binding NewMcpRequestCommand}" IsEnabled="{Binding HasWorkspace}" ToolTip="{l:Loc App.NewMcpTooltip}" />
+                <Button Content="{l:Loc App.NewGraphQl}" Margin="6,0,0,0" Command="{Binding NewGraphQlRequestCommand}" IsEnabled="{Binding HasWorkspace}" ToolTip="{l:Loc App.NewGraphQlTooltip}" />
+                <Button Content="{l:Loc App.NewWebSocket}" Margin="6,0,0,0" Command="{Binding NewWebSocketRequestCommand}" IsEnabled="{Binding HasWorkspace}" ToolTip="{l:Loc App.NewWebSocketTooltip}" />
+                <Button Content="{l:Loc App.NewSse}" Margin="6,0,0,0" Command="{Binding NewSseRequestCommand}" IsEnabled="{Binding HasWorkspace}" ToolTip="{l:Loc App.NewSseTooltip}" />
+                <Button Content="{l:Loc App.NewFolder}" Margin="6,0,0,0" Command="{Binding NewFolderCommand}" IsEnabled="{Binding HasWorkspace}" />
+                <Button Content="{l:Loc App.Reload}" Margin="6,0,0,0" Command="{Binding ReloadWorkspaceCommand}" IsEnabled="{Binding HasWorkspace}" ToolTip="F5" />
+                <Rectangle Width="1" Margin="10,4" Fill="{DynamicResource Brush.Border}" />
+                <Button Content="{l:Loc App.Import}" Command="{Binding ImportFileCommand}" IsEnabled="{Binding HasWorkspace}" ToolTip="{l:Loc App.ImportTooltip}" />
+                <Button Content="{l:Loc App.ImportText}" Margin="6,0,0,0" Command="{Binding ImportTextCommand}" IsEnabled="{Binding HasWorkspace}" />
+                <Button Content="{l:Loc App.Export}" Margin="6,0,0,0" Command="{Binding ExportCommand}" IsEnabled="{Binding HasWorkspace}" ToolTip="{l:Loc App.ExportTooltip}" />
+                <Rectangle Width="1" Margin="10,4" Fill="{DynamicResource Brush.Border}" />
+                <Button Content="{l:Loc App.RunFolder}" Command="{Binding RunFolderCommand}" IsEnabled="{Binding HasWorkspace}" ToolTip="{l:Loc App.RunFolderTooltip}" />
+                <Button Content="{l:Loc App.Git}" Margin="6,0,0,0" Command="{Binding OpenGitCommand}" IsEnabled="{Binding HasWorkspace}" ToolTip="{l:Loc App.GitTooltip}" />
+            </WrapPanel>
         </DockPanel>
 
         <Grid Grid.Row="1">
@@ -235,6 +241,52 @@
                                     </DataGridTextColumn>
                                 </DataGrid.Columns>
                             </DataGrid>
+                        </TabItem>
+                        <!-- Template tab của theme chỉ hiện Header dạng chữ, nên số test gộp sẵn vào TestsHeader. -->
+                        <TabItem Header="{Binding TestsHeader}" Visibility="{Binding HasTests, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="2*" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <DataGrid Grid.Row="0" ItemsSource="{Binding Tests}" AutoGenerateColumns="False" IsReadOnly="True" RowHeight="NaN">
+                                    <DataGrid.Columns>
+                                        <DataGridTemplateColumn Width="60">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock FontWeight="Bold" Margin="4,2">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Text" Value="{l:Loc Test.Fail}" />
+                                                                <Setter Property="Foreground" Value="{DynamicResource Brush.Danger}" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Passed}" Value="True">
+                                                                        <Setter Property="Text" Value="{l:Loc Test.Pass}" />
+                                                                        <Setter Property="Foreground" Value="{DynamicResource Brush.Success}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTextColumn Width="*" Binding="{Binding Name}">
+                                            <DataGridTextColumn.Header><TextBlock Text="{l:Loc Col.Name}" /></DataGridTextColumn.Header>
+                                        </DataGridTextColumn>
+                                        <DataGridTextColumn Width="2*" Binding="{Binding Error}">
+                                            <DataGridTextColumn.Header><TextBlock Text="{l:Loc Col.Message}" /></DataGridTextColumn.Header>
+                                            <DataGridTextColumn.ElementStyle>
+                                                <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap" /></Style>
+                                            </DataGridTextColumn.ElementStyle>
+                                        </DataGridTextColumn>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                                <TextBlock Grid.Row="1" Text="{l:Loc Test.Output}" Margin="0,8,0,4" Foreground="{DynamicResource Brush.TextMuted}" />
+                                <TextBox Grid.Row="2" Text="{Binding ScriptOutput, Mode=OneWay}" IsReadOnly="True" FontFamily="Cascadia Mono, Consolas"
+                                         TextWrapping="Wrap" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" />
+                            </Grid>
                         </TabItem>
                         <TabItem Header="{l:Loc Tab.Request}">
                             <TextBox Text="{Binding RequestLine, Mode=OneWay}" IsReadOnly="True" FontFamily="Cascadia Mono, Consolas" TextWrapping="Wrap"

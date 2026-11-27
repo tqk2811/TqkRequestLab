@@ -46,6 +46,10 @@ public class DialogService : IDialogService
 
     public void SetClipboardText(string text) => Clipboard.SetText(text);
 
+    public void ShowRunner(ViewModels.RunnerViewModel viewModel) => new RunnerWindow(viewModel) { Owner = _owner }.Show();
+
+    public void ShowGit(ViewModels.GitViewModel viewModel) => new GitWindow(viewModel) { Owner = _owner }.Show();
+
     public void ShowInfo(string message)
         => MessageBox.Show(_owner, message, "TqkRequestLab", MessageBoxButton.OK, MessageBoxImage.Information);
 

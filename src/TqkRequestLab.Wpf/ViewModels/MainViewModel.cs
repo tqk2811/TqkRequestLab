@@ -3,6 +3,12 @@ using System.IO;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using TqkRequestLab.Automation;
+using TqkRequestLab.Automation.Helpers;
+using TqkRequestLab.Automation.Models;
+using TqkRequestLab.Automation.OAuth2;
+using TqkRequestLab.Automation.OAuth2.Models;
+using TqkRequestLab.Automation.Scripting;
 using TqkRequestLab.Core.Models;
 using TqkRequestLab.Core.Variables;
 using TqkRequestLab.Core.Interfaces;
@@ -11,9 +17,11 @@ using TqkRequestLab.Protocols.Http;
 using TqkRequestLab.Protocols.Http.GraphQl;
 using TqkRequestLab.Protocols.Http.Sse;
 using TqkRequestLab.Protocols.Mcp;
+using TqkRequestLab.Protocols.WebSocket;
 using TqkRequestLab.Storage;
 using TqkRequestLab.Wpf.Interfaces;
 using TqkRequestLab.Wpf.Localization;
+using TqkRequestLab.Wpf.Services;
 
 namespace TqkRequestLab.Wpf.ViewModels;
 
@@ -35,6 +43,14 @@ public partial class MainViewModel : ObservableObject, IDisposable, IEditorHost
     private readonly SseRequestExecutor _sse = new();
     private readonly GraphQlRequestExecutor _graphQl;
     private readonly GraphQlIntrospector _introspector;
+    private readonly WebSocketRequestExecutor _ws = new();
+    private readonly ScriptRunner _scripts = new();
+    private readonly System.Net.Http.HttpClient _oauthHttp = new();
+
+    /// <summary>Biến do script đặt (<c>trl.variables.set</c>), sống tới khi mở workspace khác.</summary>
+    private readonly Dictionary<string, string> _runtimeVariables = new();
+
+    private OAuth2Client? _oauth;
     private WorkspaceStore? _store;
     private Workspace? _workspace;
     private WorkspaceWatcher? _watcher;
@@ -92,6 +108,8 @@ public partial class MainViewModel : ObservableObject, IDisposable, IEditorHost
             WorkspaceStore store = new(path);
             store.Initialize();
             _store = store;
+            _oauth = new OAuth2Client(_oauthHttp, FileOAuth2TokenStore.ForWorkspace(store.RootPath), new ShellBrowserLauncher());
+            _runtimeVariables.Clear();
             _watcher = new WorkspaceWatcher(store.RootPath, store.Files);
             _watcher.Changed += paths => _dispatcher.BeginInvoke(() => OnExternalChange(paths));
             Editor = null;
@@ -268,13 +286,14 @@ public partial class MainViewModel : ObservableObject, IDisposable, IEditorHost
         StatusMessage = _loc["Status.Sending"];
         try
         {
-            RequestResult result = editor switch
-            {
-                McpRequestEditorViewModel mcp when mcp.Connection is not null => await SendMcpAsync(mcp, context, _sendCts.Token),
-                _ => await GetExecutor(editor.RequestModel).ExecuteAsync(context, _sendCts.Token),
-            };
-            Response = new ResponseViewModel(result);
+            Func<RequestExecutionContext, CancellationToken, Task<RequestResult>>? send = editor is McpRequestEditorViewModel { Connection: not null } mcp
+                ? (c, ct) => SendMcpAsync(mcp, c, ct)
+                : null;
+            RequestRunResult run = await CreatePipeline().RunAsync(context, _runtimeVariables, send, _sendCts.Token);
+            RequestResult result = run.Result;
+            Response = new ResponseViewModel(run);
             StatusMessage = result.Error ?? $"{Response.StatusText} in {Response.TimeText}";
+            if (run.Tests.Count > 0) StatusMessage += _loc.Format("Status.Tests", run.Tests.Count(t => t.Passed), run.Tests.Count);
             string? url = editor.RequestModel switch
             {
                 HttpRequestItem h => h.Url,
@@ -315,8 +334,81 @@ public partial class MainViewModel : ObservableObject, IDisposable, IEditorHost
         McpRequestItem => _mcp,
         SseRequestItem => _sse,
         GraphQlRequestItem => _graphQl,
+        WebSocketRequestItem => _ws,
         _ => _http,
     };
+
+    /// <summary>Script → OAuth2 → executor → test, dùng chung cho Send và cửa sổ chạy collection.</summary>
+    private RequestPipeline CreatePipeline()
+        => new(GetExecutor, _scripts, _oauth is null ? null : new OAuth2RequestAuthorizer(_oauth));
+
+    async Task IEditorHost.AuthorizeAsync(RequestExecutionContext context, CancellationToken cancellationToken)
+    {
+        if (_oauth is not null) await new OAuth2RequestAuthorizer(_oauth).AuthorizeAsync(context, cancellationToken);
+    }
+
+    /// <summary>Auth OAuth2 hiệu lực (đã gộp kế thừa folder) của request đang sửa; null nếu không dùng OAuth2.</summary>
+    private (AuthSettings Auth, RequestExecutionContext Context, HttpAuthEditorBase Editor)? CurrentOAuth()
+    {
+        if (_workspace is null || Editor is not HttpAuthEditorBase editor) return null;
+        bool dirty = editor.IsDirty;
+        editor.ApplyToModel();
+        editor.IsDirty = dirty;
+        RequestExecutionContext context = new RequestContextBuilder(_workspace).Build(editor.RequestModel, editor.Node.Request.Parent, SelectedEnvironment?.Settings);
+        AuthSettings? auth = RequestAuthHelper.GetAuth(context.Request);
+        return auth is { Type: Core.Enums.AuthType.OAuth2 } ? (auth, context, editor) : null;
+    }
+
+    [RelayCommand]
+    private async Task GetOAuthTokenAsync()
+    {
+        if (_oauth is null || CurrentOAuth() is not { } current) return;
+        current.Editor.OAuthStatus = _loc["Auth.TokenFetching"];
+        try
+        {
+            OAuth2Token token = await _oauth.GetTokenAsync(current.Auth, current.Context.Variables, forceNew: true);
+            current.Editor.OAuthStatus = DescribeToken(token);
+        }
+        catch (OAuth2Exception ex)
+        {
+            current.Editor.OAuthStatus = _loc.Format("Auth.TokenFailed", ex.Message);
+        }
+    }
+
+    [RelayCommand]
+    private void ClearOAuthToken()
+    {
+        if (_oauth is null || CurrentOAuth() is not { } current) return;
+        try
+        {
+            _oauth.ClearToken(current.Auth, current.Context.Variables);
+            current.Editor.OAuthStatus = _loc["Auth.TokenCleared"];
+        }
+        catch (OAuth2Exception ex)
+        {
+            current.Editor.OAuthStatus = _loc.Format("Auth.TokenFailed", ex.Message);
+        }
+    }
+
+    private static string DescribeToken(OAuth2Token token) => token.ExpiresAt is { } at
+        ? _loc.Format("Auth.TokenExpires", at.ToLocalTime().ToString("g"))
+        : _loc["Auth.TokenNoExpiry"];
+
+    [RelayCommand]
+    private void RunFolder()
+    {
+        if (_workspace is null || TargetFolder is not { } folder) return;
+        SaveCurrent();
+        _dialogs.ShowRunner(new RunnerViewModel(_workspace, folder, SelectedEnvironment?.Settings, CreatePipeline()));
+    }
+
+    [RelayCommand]
+    private void OpenGit()
+    {
+        if (_workspace is null) return;
+        SaveCurrent();
+        _dialogs.ShowGit(new GitViewModel(_workspace.RootPath));
+    }
 
     /// <summary>Folder đích khi tạo mới: folder đang chọn, folder chứa request đang chọn, hoặc gốc.</summary>
     private WorkspaceFolder? TargetFolder => SelectedNode switch
@@ -430,5 +522,6 @@ public partial class MainViewModel : ObservableObject, IDisposable, IEditorHost
         }
         _http.Dispose();
         _sse.Dispose();
+        _oauthHttp.Dispose();
     }
 }

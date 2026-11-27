@@ -76,6 +76,9 @@
             <TabItem Header="{l:Loc Tab.Auth}">
                 <views:AuthPanel />
             </TabItem>
+            <TabItem Header="{l:Loc Tab.Scripts}">
+                <views:ScriptsPanel />
+            </TabItem>
         </TabControl>
     </Grid>
 </UserControl>

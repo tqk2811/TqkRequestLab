@@ -27,12 +27,20 @@ public abstract partial class RequestEditorBase : ObservableObject, IDisposable
     [ObservableProperty] private string _name = string.Empty;
     [ObservableProperty] private bool _isDirty;
 
+    /// <summary>Script JS chạy trước khi gửi (<c>scripts.preRequest</c>).</summary>
+    [ObservableProperty] private string _preRequestScript = string.Empty;
+
+    /// <summary>Script JS chạy sau khi nhận response (<c>scripts.test</c>).</summary>
+    [ObservableProperty] private string _testScript = string.Empty;
+
     public void LoadFromModel()
     {
         _loading = true;
         try
         {
             Name = RequestModel.Name;
+            PreRequestScript = RequestModel.Scripts.PreRequest ?? string.Empty;
+            TestScript = RequestModel.Scripts.Test ?? string.Empty;
             LoadCore();
             IsDirty = false;
         }
@@ -45,6 +53,7 @@ public abstract partial class RequestEditorBase : ObservableObject, IDisposable
     public void ApplyToModel()
     {
         if (!string.IsNullOrWhiteSpace(Name)) RequestModel.Name = Name.Trim();
+        RequestModel.Scripts = new RequestScripts { PreRequest = NullIfEmpty(PreRequestScript), Test = NullIfEmpty(TestScript) };
         ApplyCore();
     }
 
