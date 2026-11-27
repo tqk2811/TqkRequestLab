@@ -107,19 +107,36 @@ public class WorkspaceStore
             {
                 Name = string.IsNullOrWhiteSpace(file?.Name) ? Path.GetFileNameWithoutExtension(path) : file.Name,
                 Variables = FileModelMapper.ToModel(file?.Variables),
+                FilePath = path,
             };
         }
     }
 
-    /// <summary>Đường dẫn file của environment theo slug tên.</summary>
+    /// <summary>
+    /// File của environment: file đã nạp nếu có; environment mới thì theo slug tên, thêm hậu tố <c>-2</c>, <c>-3</c>... nếu file đã tồn tại
+    /// (hai tên khác nhau có thể cùng slug, vd "A B" và "A-B").
+    /// </summary>
     public string GetEnvironmentPath(EnvironmentSettings environment)
-        => Path.Combine(EnvironmentsPath, SlugHelper.ToSlug(environment.Name) + WorkspaceLayout.YamlExtension);
-
-    public bool SaveEnvironment(EnvironmentSettings environment) => Files.Write(GetEnvironmentPath(environment), new EnvironmentFile
     {
-        Name = environment.Name,
-        Variables = FileModelMapper.ToFile(environment.Variables),
-    });
+        if (!string.IsNullOrEmpty(environment.FilePath)) return environment.FilePath;
+        string slug = SlugHelper.ToSlug(environment.Name);
+        string path = Path.Combine(EnvironmentsPath, slug + WorkspaceLayout.YamlExtension);
+        for (int i = 2; File.Exists(path); i++)
+            path = Path.Combine(EnvironmentsPath, $"{slug}-{i}{WorkspaceLayout.YamlExtension}");
+        return path;
+    }
+
+    /// <summary>Ghi environment và nhớ đường dẫn vào <see cref="EnvironmentSettings.FilePath"/>.</summary>
+    public bool SaveEnvironment(EnvironmentSettings environment)
+    {
+        string path = GetEnvironmentPath(environment);
+        environment.FilePath = path;
+        return Files.Write(path, new EnvironmentFile
+        {
+            Name = environment.Name,
+            Variables = FileModelMapper.ToFile(environment.Variables),
+        });
+    }
 
     private SecretSettings LoadSecrets()
     {
