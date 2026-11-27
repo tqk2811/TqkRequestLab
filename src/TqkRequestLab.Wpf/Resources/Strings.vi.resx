@@ -278,4 +278,5 @@
   <data name="Conflict.MineLabel" xml:space="preserve"><value>bản đang sửa</value></data>
   <data name="Status.ConflictKeptMine" xml:space="preserve"><value>Đã giữ bản đang sửa và ghi đè file trên đĩa.</value></data>
   <data name="Status.ConflictLoadedDisk" xml:space="preserve"><value>Đã nạp bản trên đĩa; phần đang sửa bị bỏ.</value></data>
+  <data name="Status.ConflictPending" xml:space="preserve"><value>Request đang mở bị đổi trên đĩa và xung đột chưa giải; khi lưu sẽ được hỏi lại.</value></data>
 </root>

@@ -8,4 +8,7 @@ public enum ConflictChoice
 
     /// <summary>Bỏ phần đang sửa, nạp bản trên đĩa.</summary>
     LoadDisk,
+
+    /// <summary>Đóng hộp thoại không chọn: không ghi gì, giữ phần đang sửa, lần lưu sau hỏi lại.</summary>
+    Postpone,
 }

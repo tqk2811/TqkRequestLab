@@ -59,6 +59,7 @@ public partial class MainViewModel : ObservableObject, IDisposable, IEditorHost
     private CancellationTokenSource? _sendCts;
     private string? _lastRequestPath;
     private bool _resolvingConflict;
+    private string? _pendingConflictPath;
 
     public MainViewModel(IDialogService dialogs, Dispatcher dispatcher, SettingsViewModel settings)
     {
@@ -138,49 +139,105 @@ public partial class MainViewModel : ObservableObject, IDisposable, IEditorHost
         StatusMessage = _loc.Format("Status.Reloaded", paths.Count);
     }
 
-    /// <summary>Request đang sửa (chưa lưu) bị đổi/xoá trên đĩa: hỏi giữ bản của tôi (ghi đè) hay nạp bản trên đĩa, có xem diff.</summary>
-    private void ResolveConflict(RequestEditorBase editor)
+    /// <summary>
+    /// Request đang sửa (chưa lưu) bị đổi/xoá trên đĩa: hỏi giữ bản của tôi (ghi đè), nạp bản trên đĩa, hoặc để sau
+    /// (đóng hộp thoại: không ghi gì, lần lưu sau hỏi lại).
+    /// </summary>
+    /// <returns>true nếu bản đang sửa đã được ghi (chọn giữ bản của tôi).</returns>
+    private bool ResolveConflict(RequestEditorBase editor)
     {
-        if (_store is null) return;
+        if (_store is null) return false;
+        string path = editor.Node.Path;
         _resolvingConflict = true;
         try
         {
-            string path = editor.Node.Path;
             bool deleted = !File.Exists(path);
-            string disk = deleted ? string.Empty : File.ReadAllText(path);
-            bool dirty = editor.IsDirty;
-            editor.ApplyToModel();
-            editor.IsDirty = dirty;
-            string mine = _store.RenderRequest(editor.Node.Request);
+            string? disk = deleted ? string.Empty : ReadWithRetry(path);
+            if (disk is null)
+            {
+                // Tiến trình khác còn giữ file: chưa so được, hỏi lại khi lưu.
+                _pendingConflictPath = path;
+                StatusMessage = _loc["Status.ConflictPending"];
+                return false;
+            }
+            string mine = RenderEditor(editor);
             if (!deleted && LineDiff.Unified(disk, mine, "", "").Length == 0)
             {
                 // Bản trên đĩa đã giống hệt bản đang sửa (vd pull đúng thay đổi này): không có gì để hỏi.
+                _pendingConflictPath = null;
                 editor.IsDirty = false;
-                Reload(editor.Node.Path);
-                return;
+                Reload(path);
+                return false;
             }
             string diff = LineDiff.Unified(disk, mine, _loc["Conflict.DiskLabel"], _loc["Conflict.MineLabel"]);
-            ConflictChoice choice = _dialogs.ResolveConflict(new ConflictViewModel(Path.GetFileName(path), diff, deleted));
-            if (choice == ConflictChoice.LoadDisk)
+            switch (_dialogs.ResolveConflict(new ConflictViewModel(Path.GetFileName(path), diff, deleted)))
             {
-                editor.IsDirty = false;
-                Reload(deleted ? null : path);
-                StatusMessage = _loc["Status.ConflictLoadedDisk"];
-            }
-            else
-            {
-                SaveCurrent();
-                Reload(path);
-                StatusMessage = _loc["Status.ConflictKeptMine"];
+                case ConflictChoice.LoadDisk:
+                    _pendingConflictPath = null;
+                    editor.IsDirty = false;
+                    Reload(deleted ? null : path);
+                    StatusMessage = _loc["Status.ConflictLoadedDisk"];
+                    return false;
+                case ConflictChoice.KeepMine:
+                    _pendingConflictPath = null;
+                    if (!WriteEditor(editor)) return false;
+                    Reload(path);
+                    StatusMessage = _loc["Status.ConflictKeptMine"];
+                    return true;
+                default:
+                    _pendingConflictPath = path;
+                    StatusMessage = _loc["Status.ConflictPending"];
+                    return false;
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            StatusMessage = _loc["Status.ConflictUnsaved"];
+            _pendingConflictPath = path;
+            StatusMessage = _loc["Status.ConflictPending"];
+            return false;
         }
         finally
         {
             _resolvingConflict = false;
+        }
+    }
+
+    private static string? ReadWithRetry(string path)
+    {
+        for (int attempt = 0; attempt < 5; attempt++)
+        {
+            try
+            {
+                return File.ReadAllText(path);
+            }
+            catch (IOException) when (attempt < 4)
+            {
+                Thread.Sleep(50);
+            }
+            catch (IOException)
+            {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>YAML của bản đang sửa, dựng trên bản sao model để chưa đụng model thật trước khi người dùng quyết định.</summary>
+    private string RenderEditor(RequestEditorBase editor)
+    {
+        WorkspaceRequest entry = editor.Node.Request;
+        RequestItem original = entry.Request;
+        bool dirty = editor.IsDirty;
+        entry.Request = original.Clone();
+        try
+        {
+            editor.ApplyToModel();
+            return _store!.RenderRequest(entry);
+        }
+        finally
+        {
+            entry.Request = original;
+            editor.IsDirty = dirty;
         }
     }
 
@@ -304,6 +361,14 @@ public partial class MainViewModel : ObservableObject, IDisposable, IEditorHost
     public bool SaveCurrent()
     {
         if (_store is null || Editor is not { IsDirty: true } editor) return false;
+        // Xung đột chưa giải (đóng hộp thoại/đọc file lỗi): hỏi lại thay vì ghi đè lặng lẽ.
+        if (string.Equals(_pendingConflictPath, editor.Node.Path, StringComparison.OrdinalIgnoreCase)) return ResolveConflict(editor);
+        return WriteEditor(editor);
+    }
+
+    private bool WriteEditor(RequestEditorBase editor)
+    {
+        if (_store is null) return false;
         try
         {
             editor.ApplyToModel();

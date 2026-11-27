@@ -278,4 +278,5 @@
   <data name="Conflict.MineLabel" xml:space="preserve"><value>my edits</value></data>
   <data name="Status.ConflictKeptMine" xml:space="preserve"><value>Kept your edits and overwrote the file on disk.</value></data>
   <data name="Status.ConflictLoadedDisk" xml:space="preserve"><value>Loaded the version on disk; your edits were discarded.</value></data>
+  <data name="Status.ConflictPending" xml:space="preserve"><value>The open request changed on disk and the conflict is not resolved yet; you will be asked again when saving.</value></data>
 </root>
