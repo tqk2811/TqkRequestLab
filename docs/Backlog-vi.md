@@ -89,6 +89,19 @@ Các lựa chọn `Stdio/Http`, `ListTools/CallTool/...`, `Reflection/ProtoFiles
 
 Mới làm cho HAR, cURL, Postman (`SecretExtractor`). Insomnia v4/v5 và `.http` có thể chứa token/mật khẩu thật; OpenAPI thì thường không.
 
-## [Thấp] Xuất (export) bỏ qua request gRPC/MCP
+## [Thấp] Xuất (export) bỏ qua request gRPC/MCP/WebSocket
 
-`WorkspaceImporter.Export` chỉ lấy request HTTP; các định dạng đích (Postman, Insomnia...) có hỗ trợ gRPC ở mức khác nhau.
+`WorkspaceImporter.Export` lấy request HTTP, còn GraphQL/SSE xuất thành request HTTP tương đương; gRPC, MCP, WebSocket bị bỏ. Các định dạng đích (Postman, Insomnia...) có hỗ trợ gRPC/WebSocket ở mức khác nhau.
+
+## [Vừa] Import GraphQL/WebSocket thành kind riêng
+
+Postman `body.mode: graphql` và Insomnia `application/graphql` đang nhập thành request HTTP POST JSON (chạy được nhưng không có editor GraphQL);
+Insomnia `websocket_request`/`graphql_request` bị bỏ kèm lưu ý. Cần đổi `ImportedFolder.Requests` sang `RequestItem` (kéo theo mọi exporter/flattener)
+để nhập thành `kind: graphql`/`kind: websocket`, và xuất ngược lại đúng loại.
+
+## [Thấp] WebSocket/SSE/GraphQL: tính năng chưa làm
+
+- SSE: tự kết nối lại theo `retry` và gửi `Last-Event-ID`; hiện server đóng là dừng.
+- GraphQL: subscription qua WebSocket (`graphql-transport-ws`), gợi ý theo đối số/biến/fragment; hiện chỉ gợi ý field của type đang đứng trong, từ khoá và tên type.
+- WebSocket: lưu nhiều tin soạn sẵn, ping định kỳ, tự kết nối lại; đổi url/header khi đang kết nối chỉ có tác dụng ở lần sau.
+- Chưa có test UI cho các editor mới (xem mục Test UI cho ViewModel).
