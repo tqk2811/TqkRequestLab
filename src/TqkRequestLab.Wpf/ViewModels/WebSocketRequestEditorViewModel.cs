@@ -105,8 +105,11 @@ public partial class WebSocketRequestEditorViewModel : HttpAuthEditorBase
         try
         {
             WebSocketSession session = await WebSocketSession.ConnectAsync((WebSocketRequestItem)context.Request, context.Variables, OnLog, _connectCts.Token);
-            session.Closed += () => Post(() => OnSessionClosed(session));
             _session = session;
+            // Theo dõi Completion thay vì sự kiện Closed: server đóng ngay sau bắt tay thì Closed đã phát trước khi kịp đăng ký,
+            // còn continuation của task đã xong vẫn chạy.
+            _ = session.Completion.ContinueWith(_ => Post(() => OnSessionClosed(session)), CancellationToken.None,
+                TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
             ConnectionStatus = string.IsNullOrEmpty(session.SubProtocol)
                 ? _loc.Format("Ws.Connected", session.Url)
                 : _loc.Format("Ws.ConnectedWithProtocol", session.Url, session.SubProtocol);
