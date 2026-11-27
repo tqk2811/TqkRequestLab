@@ -72,6 +72,10 @@ Quy ước:
 - Lịch sử response và cookie jar lưu trong `.trl/` (bị `.gitignore`), không vào git.
 - Biến: `{{name}}`, thứ tự ưu tiên: request > folder > environment > workspace; secret lấy từ `.secrets.local.yaml`.
 - `formatVersion` trong `workspace.yaml` để migrate khi đổi định dạng.
+- Đuôi file theo loại: `*.req.yaml` (http), `*.grpc.yaml`, `*.mcp.yaml`. Request gRPC/MCP đặt được trong mọi folder của `requests/`;
+  thư mục `grpc/` và `mcp/` ở gốc hiện trong cây như folder con của gốc (`grpc/protos/` không phải folder request).
+  Tạo mới khi đang chọn gốc thì gRPC vào `grpc/`, MCP vào `mcp/`.
+- Import đưa mật khẩu, token, API key, header `Authorization`/`Cookie` vào `.secrets.local.yaml` và thay bằng `{{biến}}`.
 
 Ví dụ `get-user.req.yaml`:
 

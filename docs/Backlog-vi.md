@@ -8,7 +8,7 @@ Hiện tại nếu request đang mở có sửa chưa lưu mà file bị đổi 
 
 ## [Cao] Giao diện sửa environment, biến workspace/folder và secret
 
-Store đã đọc/ghi được (`SaveEnvironment`, `SaveSettings`, `SaveFolderSettings`, `SaveSecrets`) nhưng UI chưa có màn hình sửa; hiện phải sửa file YAML bằng tay. Đổi tên environment cũng chưa xử lý (file đặt theo slug tên).
+Store đã đọc/ghi được (`SaveEnvironment`, `SaveSettings`, `SaveFolderSettings`, `SaveSecrets`) nhưng UI chưa có màn hình sửa; hiện phải sửa file YAML bằng tay. Đổi tên environment hiện giữ nguyên file cũ (`EnvironmentSettings.FilePath`); cần quyết có đổi tên file theo slug mới không.
 
 ## [Vừa] Đổi tên, xoá, kéo thả sắp xếp request/folder trong cây
 
@@ -62,3 +62,33 @@ Chưa có test cho `MainViewModel`/`RequestEditorViewModel` (project test đang 
 ## [Thấp] Snapshot trạng thái cửa sổ phóng to
 
 `--render-snapshots` chỉ render cửa sổ thường; phần bù viền khi maximize và Snap Layouts (WM_NCHITTEST trả HTMAXBUTTON) mới kiểm bằng code, chưa có ảnh kiểm.
+
+## [Vừa] Import `.proto` tạo sẵn request gRPC
+
+Kế hoạch mục 6 có nhập `.proto`; chưa làm. Hướng: chép file vào `grpc/protos/` rồi tạo một `*.grpc.yaml` cho mỗi method (body điền bằng `MessageTemplateBuilder`).
+
+## [Vừa] gRPC: kế thừa folder, cache schema, gửi tin nhắn tương tác
+
+- Header/auth của folder chưa gộp vào metadata gRPC (MCP http thì đã gộp header).
+- Mỗi lần gửi đều nạp lại descriptor (phân tích `.proto` hoặc gọi reflection); nên cache theo nguồn + thời điểm sửa file.
+- Client/bidi streaming gửi hết mảng JSON rồi đóng chiều gửi; chưa có kiểu phiên mở để gõ và gửi từng message, xem phản hồi xen kẽ.
+
+## [Thấp] gRPC: kiểu chưa hỗ trợ trong codec JSON động
+
+`google.protobuf.Any` (cần bảng type) được đối xử như message thường; group của proto2 và extension không hỗ trợ. JSON trả về chỉ có field có trên dây (giống mặc định protoc), chưa có tuỳ chọn in cả giá trị mặc định.
+
+## [Vừa] MCP: tính năng giao thức chưa làm
+
+OAuth cho Streamable HTTP, thông báo tiến độ/log của server, sampling, elicitation, liệt kê resource template, subscribe resource. Form đối số chỉ sinh cho field cấp một; object/array lồng nhau nhập dạng JSON trong ô.
+
+## [Thấp] Tên enum trong ComboBox chưa dịch
+
+Các lựa chọn `Stdio/Http`, `ListTools/CallTool/...`, `Reflection/ProtoFiles` (cũng như `AuthType`, `BodyType` có từ trước) hiện tên hằng tiếng Anh. Cần bảng nhãn UI kèm test phủ đủ giá trị.
+
+## [Thấp] Tách secret khi nhập: còn Insomnia, `.http`, OpenAPI
+
+Mới làm cho HAR, cURL, Postman (`SecretExtractor`). Insomnia v4/v5 và `.http` có thể chứa token/mật khẩu thật; OpenAPI thì thường không.
+
+## [Thấp] Xuất (export) bỏ qua request gRPC/MCP
+
+`WorkspaceImporter.Export` chỉ lấy request HTTP; các định dạng đích (Postman, Insomnia...) có hỗ trợ gRPC ở mức khác nhau.
