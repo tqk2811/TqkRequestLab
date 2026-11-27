@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json;
+using Google.Protobuf;
 using Grpc.Core;
 using Grpc.Net.Client;
 using TqkRequestLab.Core.Enums;
@@ -45,8 +46,11 @@ public sealed class GrpcRequestExecutor : IRequestExecutor
     public async Task<GrpcSchema> LoadSchemaAsync(RequestExecutionContext context, CancellationToken cancellationToken = default)
     {
         GrpcRequestItem request = Resolve(context);
+        Metadata metadata;
+        try { metadata = BuildMetadata(request.Metadata); }
+        catch (FormatException ex) { throw new GrpcSchemaException(ex.Message, ex); }
         using GrpcChannel channel = CreateChannel(request);
-        return await LoadSchemaAsync(request, context.WorkspaceRoot, channel, cancellationToken);
+        return await LoadSchemaAsync(request, context.WorkspaceRoot, channel, metadata, cancellationToken);
     }
 
     public async Task<RequestResult> ExecuteAsync(RequestExecutionContext context, CancellationToken cancellationToken = default)
@@ -65,12 +69,14 @@ public sealed class GrpcRequestExecutor : IRequestExecutor
 
         GrpcRequestItem request;
         GrpcChannel channel;
+        Metadata metadata;
         try
         {
             request = Resolve(context);
+            metadata = BuildMetadata(request.Metadata);
             channel = CreateChannel(request);
         }
-        catch (Exception ex) when (ex is UriFormatException or ArgumentException or InvalidOperationException)
+        catch (Exception ex) when (ex is UriFormatException or ArgumentException or InvalidOperationException or FormatException)
         {
             return new RequestResult { Error = "Invalid request: " + ex.Message };
         }
@@ -82,7 +88,7 @@ public sealed class GrpcRequestExecutor : IRequestExecutor
             List<byte[]> messages;
             try
             {
-                GrpcSchema schema = await LoadSchemaAsync(request, context.WorkspaceRoot, channel, cancellationToken);
+                GrpcSchema schema = await LoadSchemaAsync(request, context.WorkspaceRoot, channel, metadata, cancellationToken);
                 method = schema.FindMethod(request.Service, request.Method);
                 if (method is null)
                     return new RequestResult { Error = $"Method '{request.Service}/{request.Method}' not found.", SentRequestLine = requestLine, Elapsed = sw.Elapsed };
@@ -107,7 +113,7 @@ public sealed class GrpcRequestExecutor : IRequestExecutor
 
             Method<byte[], byte[]> grpcMethod = new(method.MethodType, request.Service, request.Method, _bytes, _bytes);
             CallOptions options = new(
-                headers: BuildMetadata(request.Metadata),
+                headers: metadata,
                 deadline: request.DeadlineSeconds is > 0 ? DateTime.UtcNow.AddSeconds(request.DeadlineSeconds.Value) : null,
                 cancellationToken: cancellationToken);
 
@@ -122,18 +128,18 @@ public sealed class GrpcRequestExecutor : IRequestExecutor
                 {
                     case MethodType.Unary:
                     {
-                        Log(StreamDirection.Sent, _reader.ToJson(method.InputType, messages[0]));
+                        Log(StreamDirection.Sent, _reader.ToJsonOrMarker(method.InputType, messages[0]));
                         using AsyncUnaryCall<byte[]> call = invoker.AsyncUnaryCall(grpcMethod, null, options, messages[0]);
                         trailers = call.GetTrailers;
                         responseHeaders = await call.ResponseHeadersAsync;
                         toHeaders = sw.Elapsed;
-                        responses.Add(_reader.ToJson(method.OutputType, await call.ResponseAsync));
+                        responses.Add(_reader.ToJsonOrMarker(method.OutputType, await call.ResponseAsync));
                         Log(StreamDirection.Received, responses[^1]);
                         break;
                     }
                     case MethodType.ServerStreaming:
                     {
-                        Log(StreamDirection.Sent, _reader.ToJson(method.InputType, messages[0]));
+                        Log(StreamDirection.Sent, _reader.ToJsonOrMarker(method.InputType, messages[0]));
                         using AsyncServerStreamingCall<byte[]> call = invoker.AsyncServerStreamingCall(grpcMethod, null, options, messages[0]);
                         trailers = call.GetTrailers;
                         responseHeaders = await call.ResponseHeadersAsync;
@@ -148,7 +154,7 @@ public sealed class GrpcRequestExecutor : IRequestExecutor
                         await WriteAllAsync(call.RequestStream, method, messages, Log);
                         responseHeaders = await call.ResponseHeadersAsync;
                         toHeaders = sw.Elapsed;
-                        responses.Add(_reader.ToJson(method.OutputType, await call.ResponseAsync));
+                        responses.Add(_reader.ToJsonOrMarker(method.OutputType, await call.ResponseAsync));
                         Log(StreamDirection.Received, responses[^1]);
                         break;
                     }
@@ -208,6 +214,12 @@ public sealed class GrpcRequestExecutor : IRequestExecutor
             {
                 return new RequestResult { Error = ex.Message, Elapsed = sw.Elapsed, SentRequestLine = requestLine, Messages = Snapshot(log) };
             }
+            catch (Exception ex) when (ex is InvalidProtocolBufferException or InvalidOperationException or FormatException or IOException)
+            {
+                // Lỗi ngoài dự kiến giữa chừng (vd stream hỏng): vẫn trả các tin đã nhận để người dùng xem.
+                Log(StreamDirection.Info, "Error: " + ex.Message);
+                return new RequestResult { Error = ex.Message, Elapsed = sw.Elapsed, SentRequestLine = requestLine, Messages = Snapshot(log) };
+            }
         }
     }
 
@@ -227,7 +239,7 @@ public sealed class GrpcRequestExecutor : IRequestExecutor
     {
         while (await stream.MoveNext(cancellationToken))
         {
-            string json = _reader.ToJson(method.OutputType, stream.Current);
+            string json = _reader.ToJsonOrMarker(method.OutputType, stream.Current);
             lock (responses) responses.Add(json);
             log(StreamDirection.Received, json);
         }
@@ -237,7 +249,7 @@ public sealed class GrpcRequestExecutor : IRequestExecutor
     {
         foreach (byte[] m in messages)
         {
-            log(StreamDirection.Sent, _reader.ToJson(method.InputType, m));
+            log(StreamDirection.Sent, _reader.ToJsonOrMarker(method.InputType, m));
             await stream.WriteAsync(m);
         }
         await stream.CompleteAsync();
@@ -268,14 +280,15 @@ public sealed class GrpcRequestExecutor : IRequestExecutor
         }
     }
 
-    private static async Task<GrpcSchema> LoadSchemaAsync(GrpcRequestItem request, string? workspaceRoot, GrpcChannel channel, CancellationToken cancellationToken)
+    private static async Task<GrpcSchema> LoadSchemaAsync(GrpcRequestItem request, string? workspaceRoot, GrpcChannel channel, Metadata metadata,
+        CancellationToken cancellationToken)
     {
         if (request.Source == GrpcDescriptorSource.ProtoFiles)
         {
             string root = Path.Combine(workspaceRoot ?? Environment.CurrentDirectory, GrpcRequestItem.ProtosDirectory);
             return new ProtoFileLoader(root).Load(request.ProtoFiles);
         }
-        return await new ReflectionDescriptorLoader(channel.CreateCallInvoker()).LoadAsync(BuildMetadata(request.Metadata), cancellationToken);
+        return await new ReflectionDescriptorLoader(channel.CreateCallInvoker()).LoadAsync(metadata, cancellationToken);
     }
 
     /// <summary>Bản sao đã thay biến ở URL, metadata, body.</summary>
@@ -325,7 +338,12 @@ public sealed class GrpcRequestExecutor : IRequestExecutor
             if (string.IsNullOrWhiteSpace(key)) continue;
             string k = key.Trim().ToLowerInvariant();
             if (k.EndsWith(Metadata.BinaryHeaderSuffix, StringComparison.Ordinal))
-                metadata.Add(k, Convert.FromBase64String(value));
+            {
+                byte[] bytes;
+                try { bytes = Convert.FromBase64String(value.Trim()); }
+                catch (FormatException) { throw new FormatException($"Metadata '{k}' must be base64."); }
+                metadata.Add(k, bytes);
+            }
             else
                 metadata.Add(k, value);
         }

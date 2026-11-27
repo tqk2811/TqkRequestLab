@@ -16,6 +16,31 @@ public class ProtobufToJsonReader
 {
     private static readonly JsonWriterOptions _options = new() { Indented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
+    /// <summary>
+    /// Như <see cref="ToJson"/> nhưng không ném: message không giải mã được (descriptor lệch server, dữ liệu hỏng, kiểu chưa hỗ trợ)
+    /// thành object đánh dấu <c>{"$decodeError": ..., "$base64": ...}</c> để một message hỏng không làm hỏng cả lượt gọi.
+    /// </summary>
+    public string ToJsonOrMarker(MessageDescriptor descriptor, byte[] data)
+    {
+        try
+        {
+            return ToJson(descriptor, data);
+        }
+        catch (Exception ex) when (ex is InvalidProtocolBufferException or InvalidOperationException or GrpcSchemaException or FormatException
+                                       or ArgumentException or InvalidCastException or OverflowException)
+        {
+            using MemoryStream ms = new();
+            using (Utf8JsonWriter writer = new(ms, _options))
+            {
+                writer.WriteStartObject();
+                writer.WriteString("$decodeError", $"{descriptor.FullName}: {ex.Message}");
+                writer.WriteString("$base64", Convert.ToBase64String(data));
+                writer.WriteEndObject();
+            }
+            return Encoding.UTF8.GetString(ms.ToArray());
+        }
+    }
+
     public string ToJson(MessageDescriptor descriptor, byte[] data)
     {
         using MemoryStream ms = new();

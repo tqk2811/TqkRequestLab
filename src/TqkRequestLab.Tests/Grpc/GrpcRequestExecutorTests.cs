@@ -207,4 +207,39 @@ public class GrpcRequestExecutorTests
         // Template phải mã hoá lại được.
         new JsonToProtobufWriter().Write(EchoRequest.Descriptor, template);
     }
+
+    [Fact]
+    public async Task InvalidBinaryMetadata_IsReportedAsError_NotThrown()
+    {
+        await using GrpcTestServer server = await GrpcTestServer.StartAsync();
+        GrpcRequestItem req = Request(server.Address, "Echo", "{}");
+        req.Metadata["x-sig-bin"] = "not base64!";
+
+        RequestResult result = await new GrpcRequestExecutor().ExecuteAsync(Context(req, server.Address));
+
+        Assert.NotNull(result.Error);
+        Assert.Contains("x-sig-bin", result.Error);
+    }
+
+    [Fact]
+    public async Task UndecodableResponse_IsMarked_InsteadOfFailingTheCall()
+    {
+        await using GrpcTestServer server = await GrpcTestServer.StartAsync(reflection: false);
+        using TempDirectory ws = new();
+        // Khai báo sai kiểu field 1 của EchoReply (server gửi message lồng, client tưởng là fixed64) để response không giải mã được.
+        string proto = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "GrpcProtos", "tester.proto"))
+            .Replace("message EchoReply {\n  EchoRequest echo = 1;", "message EchoReply {\n  fixed64 echo = 1;")
+            .Replace("message EchoReply {\r\n  EchoRequest echo = 1;", "message EchoReply {\r\n  fixed64 echo = 1;");
+        Assert.Contains("fixed64 echo = 1;", proto);
+        ws.Write(Path.Combine(GrpcRequestItem.ProtosDirectory, "tester.proto"), proto);
+        GrpcRequestItem req = Request(server.Address, "Count", "{\"count\":2}");
+        req.Source = GrpcDescriptorSource.ProtoFiles;
+        req.ProtoFiles = ["tester.proto"];
+
+        RequestResult result = await new GrpcRequestExecutor().ExecuteAsync(Context(req, server.Address, ws.Path));
+
+        Assert.Null(result.Error);
+        Assert.Equal(2, result.Messages.Count(m => m.Direction == StreamDirection.Received));
+        Assert.All(result.Messages.Where(m => m.Direction == StreamDirection.Received), m => Assert.Contains("$decodeError", m.Content));
+    }
 }
