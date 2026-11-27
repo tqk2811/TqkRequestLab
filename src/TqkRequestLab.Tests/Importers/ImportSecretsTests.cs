@@ -241,4 +241,31 @@ public class ImportSecretsTests
         Assert.Equal("cs-literal", c.Secrets["clientSecret"]);
         Assert.Equal("{{mine}}", c.Root.Requests[0].Auth.ClientSecret);
     }
+
+    [Fact]
+    public void Import_RenamedSecret_IsRenamedInFolderAndRequestVariables()
+    {
+        using TempDirectory dir = new();
+        WorkspaceStore store = new(dir.Path);
+        store.Initialize("W");
+        Workspace ws = store.Load();
+        ws.Settings.Variables["token"] = "public";
+        store.SaveSettings(ws.Settings);
+        ws = store.Load();
+
+        ImportedCollection c = ImportedCollection.Create("P");
+        c.Root.Settings.Variables["authHeader"] = "Bearer {{token}}";
+        c.Root.Requests.Add(new HttpRequestItem { Name = "A", Url = "https://x/a", Variables = { ["t"] = "{{token}}" } });
+        c.Secrets["token"] = "tok-1";
+        new WorkspaceImporter(store).Import(ws, ws.Requests, c);
+
+        Workspace loaded = store.Load();
+        WorkspaceRequest entry = loaded.EnumerateRequests().Single();
+        WorkspaceFolder folder = entry.Parent;
+        RequestItem request = entry.Request;
+        string name = request.Variables["t"].Trim('{', '}');
+        Assert.NotEqual("token", name);
+        Assert.Equal("tok-1", loaded.Secrets.Variables[name]);
+        Assert.Equal("Bearer {{" + name + "}}", folder.Settings.Variables["authHeader"]);
+    }
 }

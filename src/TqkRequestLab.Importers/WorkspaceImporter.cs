@@ -106,22 +106,38 @@ public class WorkspaceImporter
         return names;
     }
 
-    /// <summary>Đổi <c>{{old}}</c> thành <c>{{new}}</c> trong auth, header, url và body (biến secret của collection có thể nằm ở bất kỳ đâu).</summary>
+    /// <summary>
+    /// Đổi <c>{{old}}</c> thành <c>{{new}}</c> trong auth, header, url, body và giá trị biến folder/request
+    /// (biến secret của collection có thể nằm ở bất kỳ đâu, kể cả trong biến khác như <c>auth: Bearer {{token}}</c>).
+    /// </summary>
     private static void RenameVariable(ImportedFolder folder, string oldName, string newName)
     {
         string from = "{{" + oldName + "}}", to = "{{" + newName + "}}";
         string? Swap(string? s) => s?.Replace(from, to, StringComparison.Ordinal);
-        void Fix(AuthSettings a, Dictionary<string, string> headers)
+        void SwapAll(Dictionary<string, string> values)
         {
+            foreach (string key in values.Keys.ToList()) values[key] = Swap(values[key])!;
+        }
+        void Fix(AuthSettings a, Dictionary<string, string> headers, Dictionary<string, string> variables)
+        {
+            a.Username = Swap(a.Username);
             a.Password = Swap(a.Password);
             a.Token = Swap(a.Token);
+            a.Key = Swap(a.Key);
             a.Value = Swap(a.Value);
-            foreach (string key in headers.Keys.ToList()) headers[key] = Swap(headers[key])!;
+            a.TokenUrl = Swap(a.TokenUrl);
+            a.AuthorizationUrl = Swap(a.AuthorizationUrl);
+            a.ClientId = Swap(a.ClientId);
+            a.ClientSecret = Swap(a.ClientSecret);
+            a.Scope = Swap(a.Scope);
+            a.RedirectUri = Swap(a.RedirectUri);
+            SwapAll(headers);
+            SwapAll(variables);
         }
-        Fix(folder.Settings.Auth, folder.Settings.Headers);
+        Fix(folder.Settings.Auth, folder.Settings.Headers, folder.Settings.Variables);
         foreach (HttpRequestItem r in folder.Requests)
         {
-            Fix(r.Auth, r.Headers);
+            Fix(r.Auth, r.Headers, r.Variables);
             r.Url = Swap(r.Url)!;
             r.Body.Content = Swap(r.Body.Content);
         }
