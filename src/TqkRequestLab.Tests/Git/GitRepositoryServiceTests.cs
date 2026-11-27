@@ -93,4 +93,110 @@ public class GitRepositoryServiceTests
         Assert.Equal("FastForward", gb.Pull());
         Assert.Equal("2", File.ReadAllText(Path.Combine(bRoot, "f.txt")));
     }
+
+    [Fact]
+    public void Commit_OnlyTakesTickedFiles_AndKeepsOtherStagedChanges()
+    {
+        using TempDirectory dir = new();
+        Repository.Init(dir.Path);
+        Configure(dir.Path);
+        dir.Write("a.txt", "a1");
+        dir.Write("b.txt", "b1");
+        using GitRepositoryService git = GitRepositoryService.TryOpen(dir.Path)!;
+        git.Commit("first", ["a.txt", "b.txt"]);
+
+        dir.Write("a.txt", "a2");
+        dir.Write("b.txt", "b2");
+        using (Repository r = new(dir.Path)) Commands.Stage(r, "b.txt"); // stage bằng công cụ khác
+        git.Commit("only a", ["a.txt"]);
+
+        using Repository repo = new(dir.Path);
+        Commit tip = repo.Head.Tip;
+        Assert.Equal("only a", tip.MessageShort);
+        Assert.Equal("a2", ((Blob)tip["a.txt"].Target).GetContentText());
+        Assert.Equal("b1", ((Blob)tip["b.txt"].Target).GetContentText());
+        Assert.Equal(FileStatus.ModifiedInIndex, repo.RetrieveStatus("b.txt")); // vẫn còn stage
+        Assert.Equal(FileStatus.Unaltered, repo.RetrieveStatus("a.txt"));
+        Assert.Single(tip.Parents);
+    }
+
+    [Fact]
+    public void Commit_DeletedFile_RemovesIt()
+    {
+        using TempDirectory dir = new();
+        Repository.Init(dir.Path);
+        Configure(dir.Path);
+        dir.Write("a.txt", "a1");
+        using GitRepositoryService git = GitRepositoryService.TryOpen(dir.Path)!;
+        git.Commit("first", ["a.txt"]);
+        File.Delete(dir.Combine("a.txt"));
+
+        git.Commit("delete", ["a.txt"]);
+
+        Assert.Empty(git.GetChanges());
+        Assert.Throws<GitException>(() => git.Commit("again", ["a.txt"]));
+    }
+
+    /// <summary>Repo có một commit, remote <c>origin</c> trỏ tới server HTTP, nhánh đã đặt upstream.</summary>
+    private static GitRepositoryService LocalWithHttpRemote(TempDirectory dir, string remoteUrl)
+    {
+        string local = dir.Combine("local");
+        Repository.Init(local);
+        Configure(local);
+        using (Repository r = new(local))
+        {
+            // Không để credential helper/askpass của máy hỏi người dùng trong test.
+            r.Config.Set("credential.helper", "", ConfigurationLevel.Local);
+            r.Config.Set("core.askPass", "", ConfigurationLevel.Local);
+            r.Network.Remotes.Add("origin", remoteUrl);
+        }
+        File.WriteAllText(Path.Combine(local, "a.txt"), "a");
+        GitRepositoryService git = GitRepositoryService.TryOpen(local)!;
+        git.Commit("first", ["a.txt"]);
+        using (Repository r = new(local))
+            r.Branches.Update(r.Head, x => x.Remote = "origin", x => x.UpstreamBranch = r.Head.CanonicalName);
+        return git;
+    }
+
+    [Fact]
+    public async Task Push_RejectedByServerHook_Throws()
+    {
+        using TempDirectory dir = new();
+        string bare = dir.Combine("srv", "repo.git");
+        Repository.Init(bare, isBare: true);
+        File.WriteAllText(Path.Combine(bare, "hooks", "pre-receive"), "#!/bin/sh\nexit 1\n");
+        await using GitHttpTestServer server = await GitHttpTestServer.StartAsync(dir.Combine("srv"));
+        using GitRepositoryService git = LocalWithHttpRemote(dir, server.Address + "/repo.git");
+
+        GitException ex = await Task.Run(() => Assert.Throws<GitException>(git.Push));
+        Assert.Contains("rejected", ex.Message, StringComparison.OrdinalIgnoreCase);
+        using Repository remote = new(bare);
+        Assert.Empty(remote.Branches);
+    }
+
+    [Fact]
+    public async Task Push_ToHttpServer_Succeeds()
+    {
+        using TempDirectory dir = new();
+        string bare = dir.Combine("srv", "repo.git");
+        Repository.Init(bare, isBare: true);
+        await using GitHttpTestServer server = await GitHttpTestServer.StartAsync(dir.Combine("srv"));
+        using GitRepositoryService git = LocalWithHttpRemote(dir, server.Address + "/repo.git");
+
+        await Task.Run(git.Push);
+        using Repository remote = new(bare);
+        Assert.Single(remote.Branches);
+    }
+
+    [Fact]
+    public async Task Push_WithoutCredentials_SaysAuthenticationFailed()
+    {
+        using TempDirectory dir = new();
+        await using GitHttpTestServer server = await GitHttpTestServer.StartAsync(dir.Path);
+        server.RequireAuth = true;
+        using GitRepositoryService git = LocalWithHttpRemote(dir, server.Address + "/repo.git");
+
+        GitException ex = await Task.Run(() => Assert.Throws<GitException>(git.Push));
+        Assert.Contains("Authentication failed", ex.Message);
+    }
 }

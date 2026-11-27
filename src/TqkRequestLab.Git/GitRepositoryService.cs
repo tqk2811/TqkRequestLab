@@ -69,24 +69,42 @@ public sealed class GitRepositoryService : IDisposable
         return patch.Content;
     }
 
-    /// <summary>Stage đúng các file trong <paramref name="paths"/> (kể cả file đã xoá) rồi commit.</summary>
-    /// <exception cref="GitException">Chưa cấu hình user.name/user.email, hoặc không có gì để commit.</exception>
+    /// <summary>
+    /// Commit đúng các file trong <paramref name="paths"/> (kể cả file đã xoá) theo nội dung working tree.
+    /// Những gì đã stage sẵn ở file khác (vd bằng git CLI) không bị kéo vào commit và vẫn nằm nguyên trong index.
+    /// </summary>
+    /// <exception cref="GitException">Chưa cấu hình user.name/user.email, file đang xung đột, hoặc không có gì để commit.</exception>
     public string Commit(string message, IEnumerable<string> paths)
     {
         if (string.IsNullOrWhiteSpace(message)) throw new GitException("Commit message is empty.");
         Signature signature = _repo.Config.BuildSignature(DateTimeOffset.Now)
             ?? throw new GitException("Git user.name / user.email is not configured.");
-        List<string> list = paths.ToList();
+        List<string> list = paths.Distinct(StringComparer.Ordinal).ToList();
         if (list.Count == 0) throw new GitException("No files selected.");
+        if (list.FirstOrDefault(p => _repo.RetrieveStatus(p).HasFlag(FileStatus.Conflicted)) is { } conflicted)
+            throw new GitException($"'{conflicted}' has merge conflicts; resolve them outside the app first.");
+
         Commands.Stage(_repo, list);
-        try
+        Commit? parent = _repo.Head.Tip;
+        TreeDefinition definition = parent is null ? new TreeDefinition() : TreeDefinition.From(parent.Tree);
+        foreach (string path in list)
         {
-            return _repo.Commit(message, signature, signature).Sha;
+            IndexEntry? entry = _repo.Index[path];
+            if (entry is null) definition.Remove(path);
+            else definition.Add(path, entry.Id, entry.Mode);
         }
-        catch (EmptyCommitException ex)
-        {
-            throw new GitException("Nothing to commit.", ex);
-        }
+        Tree tree = _repo.ObjectDatabase.CreateTree(definition);
+        if (tree.Id == (parent?.Tree.Id ?? _repo.ObjectDatabase.CreateTree(new TreeDefinition()).Id))
+            throw new GitException("Nothing to commit.");
+
+        Commit commit = _repo.ObjectDatabase.CreateCommit(signature, signature, message, tree,
+            parent is null ? [] : [parent], prettifyMessage: true);
+        string log = "commit" + (parent is null ? " (initial)" : "") + ": " + commit.MessageShort;
+        if (_repo.Refs.Head is SymbolicReference head)
+            _repo.Refs.Add(head.TargetIdentifier, commit.Id, log, allowOverwrite: true);
+        else
+            _repo.Refs.UpdateTarget(_repo.Refs.Head, commit.Id, log);
+        return commit.Sha;
     }
 
     /// <summary>Fetch rồi merge upstream vào nhánh hiện tại.</summary>
@@ -112,7 +130,14 @@ public sealed class GitRepositoryService : IDisposable
         if (!_repo.Head.IsTracking) throw new GitException($"Branch '{BranchName}' has no upstream.");
         WithCredentials(provider =>
         {
-            _repo.Network.Push(_repo.Head, new PushOptions { CredentialsProvider = provider });
+            List<string> rejected = new();
+            _repo.Network.Push(_repo.Head, new PushOptions
+            {
+                CredentialsProvider = provider,
+                // Server từ chối ref (non-fast-forward, hook, nhánh được bảo vệ) không làm Push ném lỗi.
+                OnPushStatusError = e => rejected.Add($"{e.Reference}: {e.Message}"),
+            });
+            if (rejected.Count > 0) throw new GitException("Push was rejected: " + string.Join("; ", rejected) + ". Pull first, then push again.");
             return true;
         });
     }
@@ -129,7 +154,12 @@ public sealed class GitRepositoryService : IDisposable
                 helper.Report(false);
                 throw new GitException("Authentication failed for " + url);
             }
-            return helper.Provide(url, user, types);
+            // Không có credential nào (helper không trả, server chỉ nhận Basic): libgit2 sẽ báo
+            // "could not find appropriate mechanism for credentials", khó hiểu; báo rõ ở đây.
+            Credentials credentials = helper.Provide(url, user, types);
+            if (credentials is DefaultCredentials && types == SupportedCredentialTypes.UsernamePassword)
+                throw new GitException("Authentication failed for " + url + ": no username/password from the git credential helper.");
+            return credentials;
         };
         try
         {
