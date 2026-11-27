@@ -77,8 +77,13 @@ public class WorkspaceImporter
                 target[name] = value;
             }
         }
-        foreach ((string env, Dictionary<string, string> vars) in collection.EnvironmentSecrets)
+        foreach ((string imported, Dictionary<string, string> vars) in collection.EnvironmentSecrets)
         {
+            // MergeEnvironment khớp environment không phân biệt hoa thường; secret phải theo đúng tên environment đang có
+            // vì lúc thay biến tra secret theo tên environment.
+            string env = workspace.Environments.FirstOrDefault(e => string.Equals(e.Name, imported, StringComparison.OrdinalIgnoreCase))?.Name
+                ?? workspace.Secrets.Environments.Keys.FirstOrDefault(k => string.Equals(k, imported, StringComparison.OrdinalIgnoreCase))
+                ?? imported;
             if (!workspace.Secrets.Environments.TryGetValue(env, out Dictionary<string, string>? existing))
                 workspace.Secrets.Environments[env] = existing = new();
             foreach ((string key, string value) in vars) existing.TryAdd(key, value);

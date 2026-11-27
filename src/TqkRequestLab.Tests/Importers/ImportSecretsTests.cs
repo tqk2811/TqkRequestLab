@@ -157,4 +157,24 @@ public class ImportSecretsTests
         Assert.Equal("sid=1", resolver.Resolve(r.Headers["Cookie"]));
         Assert.Equal("pw", resolver.Resolve(r.Auth.Password!));
     }
+
+    [Fact]
+    public void Import_EnvironmentSecrets_FollowExistingEnvironmentName_IgnoringCase()
+    {
+        using TempDirectory dir = new();
+        WorkspaceStore store = new(dir.Path);
+        store.Initialize("W");
+        store.SaveEnvironment(new EnvironmentSettings { Name = "dev", Variables = { ["baseUrl"] = "x" } });
+        Workspace ws = store.Load();
+
+        ImportedCollection c = ImportedCollection.Create("P");
+        c.Environments.Add(new EnvironmentSettings { Name = "Dev" });
+        c.EnvironmentSecrets["Dev"] = new() { ["password"] = "p@ss" };
+        new WorkspaceImporter(store).Import(ws, ws.Requests, c);
+
+        Workspace loaded = store.Load();
+        EnvironmentSettings dev = Assert.Single(loaded.Environments);
+        Core.Variables.VariableResolver resolver = new Core.Variables.RequestContextBuilder(loaded).CreateResolver(null, [], dev);
+        Assert.Equal("p@ss", resolver.Resolve("{{password}}"));
+    }
 }
