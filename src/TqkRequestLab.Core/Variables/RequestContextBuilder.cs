@@ -35,7 +35,12 @@ public class RequestContextBuilder
             http.Auth = ResolveAuth(chain, http.Auth);
         }
 
-        return new RequestExecutionContext(effective, CreateResolver(request, chain, environment));
+        else if (effective is McpRequestItem mcp)
+        {
+            mcp.Headers = MergeHeaders(chain, mcp.Headers);
+        }
+
+        return new RequestExecutionContext(effective, CreateResolver(request, chain, environment)) { WorkspaceRoot = _workspace.RootPath };
     }
 
     public VariableResolver CreateResolver(RequestItem? request, IReadOnlyList<WorkspaceFolder> chainFromRoot, EnvironmentSettings? environment)

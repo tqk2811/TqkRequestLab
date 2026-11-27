@@ -1,0 +1,51 @@
+syntax = "proto3";
+
+package trl.test;
+
+option csharp_namespace = "TqkRequestLab.Tests.Grpc.Generated";
+
+import "google/protobuf/timestamp.proto";
+
+service Tester {
+  rpc Echo (EchoRequest) returns (EchoReply);
+  rpc Count (CountRequest) returns (stream EchoReply);
+  rpc Sum (stream Number) returns (Number);
+  rpc Chat (stream EchoRequest) returns (stream EchoReply);
+  rpc Fail (EchoRequest) returns (EchoReply);
+}
+
+enum Mood {
+  MOOD_UNSPECIFIED = 0;
+  HAPPY = 1;
+  SAD = 2;
+}
+
+message Inner {
+  bool flag = 1;
+}
+
+message EchoRequest {
+  string message = 1;
+  int64 big = 2;
+  Mood mood = 3;
+  repeated int32 values = 4;
+  map<string, string> tags = 5;
+  Inner inner = 6;
+  google.protobuf.Timestamp at = 7;
+  bytes data = 8;
+  double ratio = 9;
+  string user_name = 10;
+}
+
+message EchoReply {
+  EchoRequest echo = 1;
+  string metadata = 2;
+}
+
+message CountRequest {
+  int32 count = 1;
+}
+
+message Number {
+  int64 value = 1;
+}

@@ -26,5 +26,21 @@ public class RequestResult
     /// <summary>Dòng đầu request đã gửi (sau khi thay biến), để hiển thị.</summary>
     public string? SentRequestLine { get; init; }
 
-    public bool IsSuccess => Error is null && StatusCode is >= 200 and < 300;
+    /// <summary>Trailer của response (gRPC).</summary>
+    public IReadOnlyList<ResponseHeader> Trailers { get; init; } = [];
+
+    /// <summary>Log từng tin nhắn của stream; rỗng với request một lượt.</summary>
+    public IReadOnlyList<StreamMessage> Messages { get; init; } = [];
+
+    /// <summary>Nhãn trạng thái thay cho "mã + reason" của HTTP (vd <c>OK</c>, <c>NotFound</c> của gRPC).</summary>
+    public string? StatusLabel { get; init; }
+
+    private readonly bool? _isSuccess;
+
+    /// <summary>Mặc định theo mã HTTP 2xx; giao thức khác tự đặt.</summary>
+    public bool IsSuccess
+    {
+        get => _isSuccess ?? (Error is null && StatusCode is >= 200 and < 300);
+        init => _isSuccess = value;
+    }
 }
