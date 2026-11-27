@@ -1,0 +1,81 @@
+<!-- Editor dùng chung cho HTTP (RequestEditorViewModel) và SSE (SseRequestEditorViewModel): cùng tên property. -->
+<UserControl x:Class="TqkRequestLab.Wpf.Views.HttpEditorView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:TqkRequestLab.Wpf.ViewModels"
+             xmlns:b="clr-namespace:TqkRequestLab.Wpf.Behaviors"
+             xmlns:views="clr-namespace:TqkRequestLab.Wpf.Views"
+             xmlns:l="clr-namespace:TqkRequestLab.Wpf.Localization"
+             xmlns:ae="http://icsharpcode.net/sharpdevelop/avalonedit">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <DockPanel Grid.Row="0" Margin="0,0,0,8">
+            <Border DockPanel.Dock="Right" CornerRadius="4" Padding="6,1" Margin="6,0,0,0" VerticalAlignment="Center"
+                    Background="{DynamicResource Brush.Warning}"
+                    Visibility="{Binding IsDirty, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="{l:Loc Editor.Unsaved}" Foreground="White" FontSize="11" />
+            </Border>
+            <CheckBox DockPanel.Dock="Right" Margin="8,0,0,0" Content="{l:Loc Editor.CurlIncludeSecrets}" ToolTip="{l:Loc Editor.CurlIncludeSecretsTooltip}"
+                      Foreground="{DynamicResource Brush.TextMuted}"
+                      Visibility="{Binding IsSse, Converter={StaticResource InverseBoolToVisibility}}"
+                      IsChecked="{Binding DataContext.Settings.CopyCurlIncludeSecrets, RelativeSource={RelativeSource AncestorType=Window}}" />
+            <Border DockPanel.Dock="Left" CornerRadius="4" Padding="6,1" Margin="0,0,8,0" VerticalAlignment="Center" Background="{DynamicResource Brush.Accent}"
+                    Visibility="{Binding IsSse, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="SSE" Foreground="{DynamicResource Brush.AccentText}" FontSize="11" FontWeight="Bold" />
+            </Border>
+            <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" FontSize="15" FontWeight="SemiBold"
+                     BorderThickness="0" Background="Transparent" Padding="0,4" />
+        </DockPanel>
+        <DockPanel Grid.Row="1" Margin="0,0,0,8">
+            <ComboBox DockPanel.Dock="Left" Width="100" IsEditable="True" ItemsSource="{x:Static vm:RequestEditorViewModel.Methods}"
+                      Text="{Binding Method, UpdateSourceTrigger=PropertyChanged}" />
+            <Button DockPanel.Dock="Right" Margin="6,0,0,0"
+                    Command="{Binding DataContext.CancelSendCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                    Visibility="{Binding DataContext.IsSending, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                        <Setter Property="Content" Value="{l:Loc Editor.Cancel}" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsSse}" Value="True"><Setter Property="Content" Value="{l:Loc Sse.Stop}" /></DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+            </Button>
+            <Button DockPanel.Dock="Right" Content="{l:Loc Editor.Send}" Margin="6,0,0,0" Padding="18,5" ToolTip="Ctrl+Enter"
+                    Style="{StaticResource AccentButton}"
+                    Command="{Binding DataContext.SendCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+            <Button DockPanel.Dock="Right" Content="{l:Loc Editor.CopyAsCurl}" Margin="6,0,0,0" ToolTip="{l:Loc Editor.CopyAsCurlTooltip}"
+                    Visibility="{Binding IsSse, Converter={StaticResource InverseBoolToVisibility}}"
+                    Command="{Binding DataContext.CopyAsCurlCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+            <TextBox Text="{Binding Url, UpdateSourceTrigger=PropertyChanged}" Margin="6,0,0,0" FontFamily="Cascadia Mono, Consolas" />
+        </DockPanel>
+        <TextBlock Grid.Row="2" Margin="0,0,0,8" Text="{l:Loc Sse.Hint}" Foreground="{DynamicResource Brush.TextMuted}" TextWrapping="Wrap"
+                   Visibility="{Binding IsSse, Converter={StaticResource BoolToVisibility}}" />
+        <TabControl Grid.Row="3">
+            <TabItem Header="{l:Loc Tab.Headers}">
+                <views:HeadersGrid />
+            </TabItem>
+            <TabItem Header="{l:Loc Tab.Body}">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,6">
+                        <TextBlock Text="{l:Loc Body.Type}" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource Brush.TextMuted}" />
+                        <ComboBox Width="150" ItemsSource="{x:Static vm:RequestEditorViewModel.BodyTypes}" SelectedItem="{Binding BodyType}" />
+                    </StackPanel>
+                    <Border BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" CornerRadius="6">
+                        <ae:TextEditor ShowLineNumbers="True" SyntaxHighlighting="JavaScript"
+                                       HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                                       b:AvalonEditBinding.Text="{Binding BodyText}" />
+                    </Border>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="{l:Loc Tab.Auth}">
+                <views:AuthPanel />
+            </TabItem>
+        </TabControl>
+    </Grid>
+</UserControl>

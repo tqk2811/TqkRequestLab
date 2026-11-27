@@ -1,0 +1,81 @@
+<UserControl x:Class="TqkRequestLab.Wpf.Views.GraphQlEditorView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:TqkRequestLab.Wpf.ViewModels"
+             xmlns:b="clr-namespace:TqkRequestLab.Wpf.Behaviors"
+             xmlns:views="clr-namespace:TqkRequestLab.Wpf.Views"
+             xmlns:l="clr-namespace:TqkRequestLab.Wpf.Localization"
+             xmlns:ae="http://icsharpcode.net/sharpdevelop/avalonedit"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:GraphQlRequestEditorViewModel}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <DockPanel Grid.Row="0" Margin="0,0,0,8">
+            <Border DockPanel.Dock="Right" CornerRadius="4" Padding="6,1" Margin="6,0,0,0" VerticalAlignment="Center"
+                    Background="{DynamicResource Brush.Warning}"
+                    Visibility="{Binding IsDirty, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="{l:Loc Editor.Unsaved}" Foreground="White" FontSize="11" />
+            </Border>
+            <Border DockPanel.Dock="Left" CornerRadius="4" Padding="6,1" Margin="0,0,8,0" VerticalAlignment="Center" Background="{DynamicResource Brush.Accent}">
+                <TextBlock Text="GraphQL" Foreground="{DynamicResource Brush.AccentText}" FontSize="11" FontWeight="Bold" />
+            </Border>
+            <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" FontSize="15" FontWeight="SemiBold"
+                     BorderThickness="0" Background="Transparent" Padding="0,4" />
+        </DockPanel>
+        <DockPanel Grid.Row="1" Margin="0,0,0,6">
+            <TextBlock DockPanel.Dock="Left" Text="POST" Width="50" VerticalAlignment="Center" FontWeight="Bold" Foreground="{DynamicResource Brush.Method}" />
+            <Button DockPanel.Dock="Right" Content="{l:Loc Editor.Cancel}" Margin="6,0,0,0"
+                    Command="{Binding DataContext.CancelSendCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                    Visibility="{Binding DataContext.IsSending, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}" />
+            <Button DockPanel.Dock="Right" Content="{l:Loc Editor.Send}" Margin="6,0,0,0" Padding="18,5" ToolTip="Ctrl+Enter"
+                    Style="{StaticResource AccentButton}"
+                    Command="{Binding DataContext.SendCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+            <Button DockPanel.Dock="Right" Content="{l:Loc GraphQl.LoadSchema}" Margin="6,0,0,0" Command="{Binding LoadSchemaCommand}"
+                    ToolTip="{l:Loc GraphQl.LoadSchemaTooltip}" />
+            <TextBox Text="{Binding Url, UpdateSourceTrigger=PropertyChanged}" FontFamily="Cascadia Mono, Consolas" ToolTip="{l:Loc GraphQl.UrlTooltip}" />
+        </DockPanel>
+        <TextBlock Grid.Row="2" Margin="0,0,0,8" Text="{Binding SchemaStatus}" Foreground="{DynamicResource Brush.TextMuted}" TextTrimming="CharacterEllipsis" />
+        <TabControl Grid.Row="3">
+            <TabItem Header="{l:Loc Tab.Query}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="2*" MinHeight="80" />
+                        <RowDefinition Height="8" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" MinHeight="60" />
+                    </Grid.RowDefinitions>
+                    <Border Grid.Row="0" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" CornerRadius="6">
+                        <ae:TextEditor ShowLineNumbers="True" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                                       FontFamily="Cascadia Mono, Consolas" ToolTip="{l:Loc GraphQl.QueryTooltip}"
+                                       b:GraphQlCompletion.IsEnabled="True" b:GraphQlCompletion.Schema="{Binding Schema}"
+                                       b:AvalonEditBinding.Text="{Binding Query}" />
+                    </Border>
+                    <GridSplitter Grid.Row="1" HorizontalAlignment="Stretch" Background="Transparent" />
+                    <DockPanel Grid.Row="2" Margin="0,0,0,4">
+                        <TextBox DockPanel.Dock="Right" Width="180" Text="{Binding OperationName, UpdateSourceTrigger=PropertyChanged}"
+                                 FontFamily="Cascadia Mono, Consolas" />
+                        <TextBlock DockPanel.Dock="Right" Text="{l:Loc GraphQl.OperationName}" Margin="0,0,6,0" VerticalAlignment="Center" Foreground="{DynamicResource Brush.TextMuted}" />
+                        <TextBlock Text="{l:Loc GraphQl.Variables}" VerticalAlignment="Center" Foreground="{DynamicResource Brush.TextMuted}" />
+                    </DockPanel>
+                    <Border Grid.Row="3" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" CornerRadius="6">
+                        <ae:TextEditor ShowLineNumbers="True" SyntaxHighlighting="JavaScript" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                                       b:AvalonEditBinding.Text="{Binding VariablesJson}" />
+                    </Border>
+                </Grid>
+            </TabItem>
+            <TabItem Header="{l:Loc Tab.Headers}">
+                <views:HeadersGrid />
+            </TabItem>
+            <TabItem Header="{l:Loc Tab.Auth}">
+                <views:AuthPanel />
+            </TabItem>
+        </TabControl>
+    </Grid>
+</UserControl>

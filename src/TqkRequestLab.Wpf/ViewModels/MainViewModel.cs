@@ -8,6 +8,8 @@ using TqkRequestLab.Core.Variables;
 using TqkRequestLab.Core.Interfaces;
 using TqkRequestLab.Protocols.Grpc;
 using TqkRequestLab.Protocols.Http;
+using TqkRequestLab.Protocols.Http.GraphQl;
+using TqkRequestLab.Protocols.Http.Sse;
 using TqkRequestLab.Protocols.Mcp;
 using TqkRequestLab.Storage;
 using TqkRequestLab.Wpf.Interfaces;
@@ -30,6 +32,9 @@ public partial class MainViewModel : ObservableObject, IDisposable, IEditorHost
     private readonly HttpRequestExecutor _http = new();
     private readonly GrpcRequestExecutor _grpc = new();
     private readonly McpRequestExecutor _mcp = new();
+    private readonly SseRequestExecutor _sse = new();
+    private readonly GraphQlRequestExecutor _graphQl;
+    private readonly GraphQlIntrospector _introspector;
     private WorkspaceStore? _store;
     private Workspace? _workspace;
     private WorkspaceWatcher? _watcher;
@@ -41,6 +46,8 @@ public partial class MainViewModel : ObservableObject, IDisposable, IEditorHost
         _dialogs = dialogs;
         _dispatcher = dispatcher;
         Settings = settings;
+        _graphQl = new GraphQlRequestExecutor(_http);
+        _introspector = new GraphQlIntrospector(_graphQl);
         _statusMessage = _loc["Status.OpenWorkspace"];
     }
 
@@ -176,6 +183,9 @@ public partial class MainViewModel : ObservableObject, IDisposable, IEditorHost
         HttpRequestItem => new RequestEditorViewModel(node),
         GrpcRequestItem => new GrpcRequestEditorViewModel(node, this, _grpc),
         McpRequestItem => new McpRequestEditorViewModel(node, this),
+        SseRequestItem => new SseRequestEditorViewModel(node),
+        GraphQlRequestItem => new GraphQlRequestEditorViewModel(node, this, _introspector),
+        WebSocketRequestItem => new WebSocketRequestEditorViewModel(node, this),
         _ => null,
     };
 
@@ -226,6 +236,12 @@ public partial class MainViewModel : ObservableObject, IDisposable, IEditorHost
         Editor.ApplyToModel();
 
         RequestEditorBase editor = Editor;
+        if (editor is WebSocketRequestEditorViewModel ws)
+        {
+            // WebSocket giữ kết nối trong editor; Send (Ctrl+Enter) là gửi tin đang soạn, log nằm ngay trong editor.
+            await ws.SendMessageAsync();
+            return;
+        }
         StreamLog.Clear();
         RequestExecutionContext context = new RequestContextBuilder(_workspace)
             .Build(editor.RequestModel, editor.Node.Request.Parent, SelectedEnvironment?.Settings) with
@@ -250,6 +266,8 @@ public partial class MainViewModel : ObservableObject, IDisposable, IEditorHost
                 HttpRequestItem h => h.Url,
                 GrpcRequestItem g => g.Url,
                 McpRequestItem m => m.Url,
+                SseRequestItem s => s.Url,
+                GraphQlRequestItem q => q.Url,
                 _ => null,
             };
             if (context.Variables is VariableResolver resolver && resolver.FindUnresolved(url) is { Count: > 0 } missing)
@@ -272,6 +290,8 @@ public partial class MainViewModel : ObservableObject, IDisposable, IEditorHost
     {
         GrpcRequestItem => _grpc,
         McpRequestItem => _mcp,
+        SseRequestItem => _sse,
+        GraphQlRequestItem => _graphQl,
         _ => _http,
     };
 
@@ -288,6 +308,20 @@ public partial class MainViewModel : ObservableObject, IDisposable, IEditorHost
 
     [RelayCommand]
     private void NewGrpcRequest() => CreateNew(_loc["Dialog.NewGrpcRequest"], name => new GrpcRequestItem { Name = name, Url = "http://localhost:5000" });
+
+    [RelayCommand]
+    private void NewWebSocketRequest() => CreateNew(_loc["Dialog.NewWebSocketRequest"], name => new WebSocketRequestItem { Name = name, Url = "ws://localhost:5000/ws" });
+
+    [RelayCommand]
+    private void NewSseRequest() => CreateNew(_loc["Dialog.NewSseRequest"], name => new SseRequestItem { Name = name });
+
+    [RelayCommand]
+    private void NewGraphQlRequest() => CreateNew(_loc["Dialog.NewGraphQlRequest"], name => new GraphQlRequestItem
+    {
+        Name = name,
+        Url = "http://localhost:5000/graphql",
+        Query = "query {\n  __typename\n}\n",
+    });
 
     [RelayCommand]
     private void NewMcpRequest() => CreateNew(_loc["Dialog.NewMcpRequest"], name => new McpRequestItem { Name = name });
@@ -357,11 +391,21 @@ public partial class MainViewModel : ObservableObject, IDisposable, IEditorHost
         return null;
     }
 
+    /// <summary>Thời gian tối đa chờ editor đóng kết nối lúc thoát app.</summary>
+    public static readonly TimeSpan ShutdownTimeout = TimeSpan.FromSeconds(5);
+
     public void Dispose()
     {
         _watcher?.Dispose();
         _sendCts?.Cancel();
-        Editor?.Dispose();
+        if (Editor is { } editor)
+        {
+            // Đóng cửa sổ là đường đồng bộ (Closing không chờ được async): chờ có hạn việc đóng kết nối (WebSocket Close, tiến trình MCP).
+            // Chạy trên thread pool để continuation không cần UI thread đang bị chặn ở đây.
+            try { Task.Run(editor.ShutdownAsync).Wait(ShutdownTimeout); }
+            catch (AggregateException) { }
+        }
         _http.Dispose();
+        _sse.Dispose();
     }
 }

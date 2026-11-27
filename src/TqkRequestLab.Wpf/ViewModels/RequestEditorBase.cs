@@ -102,4 +102,11 @@ public abstract partial class RequestEditorBase : ObservableObject, IDisposable
     public virtual void Dispose()
     {
     }
+
+    /// <summary>Lúc đóng cửa sổ: giải phóng như <see cref="Dispose"/> nhưng trả task để phía gọi chờ (có hạn) việc đóng kết nối xong.</summary>
+    public virtual Task ShutdownAsync()
+    {
+        Dispose();
+        return Task.CompletedTask;
+    }
 }

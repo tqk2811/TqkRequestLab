@@ -1,0 +1,22 @@
+<!-- Bảng header của editor kiểu HTTP; DataContext là HttpAuthEditorBase. -->
+<UserControl x:Class="TqkRequestLab.Wpf.Views.HeadersGrid"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:TqkRequestLab.Wpf.ViewModels"
+             xmlns:b="clr-namespace:TqkRequestLab.Wpf.Behaviors"
+             xmlns:views="clr-namespace:TqkRequestLab.Wpf.Views"
+             xmlns:l="clr-namespace:TqkRequestLab.Wpf.Localization"
+             xmlns:ae="http://icsharpcode.net/sharpdevelop/avalonedit">
+    <DataGrid ItemsSource="{Binding Headers}" AutoGenerateColumns="False" CanUserAddRows="True" CanUserDeleteRows="True">
+        <DataGrid.Columns>
+            <DataGridTextColumn Width="*" Binding="{Binding Key, UpdateSourceTrigger=PropertyChanged}"
+                                EditingElementStyle="{StaticResource GridEditingTextBox}">
+                <DataGridTextColumn.Header><TextBlock Text="{l:Loc Col.Name}" /></DataGridTextColumn.Header>
+            </DataGridTextColumn>
+            <DataGridTextColumn Width="2*" Binding="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
+                                EditingElementStyle="{StaticResource GridEditingTextBox}">
+                <DataGridTextColumn.Header><TextBlock Text="{l:Loc Col.Value}" /></DataGridTextColumn.Header>
+            </DataGridTextColumn>
+        </DataGrid.Columns>
+    </DataGrid>
+</UserControl>

@@ -13,7 +13,13 @@ public class RequestNodeViewModel : TreeNodeViewModel
 
     public override string DisplayName => Request.Request.Name;
 
-    public string Method => Request.Request is HttpRequestItem http ? http.Method : Request.Request.Kind.ToUpperInvariant();
+    public string Method => Request.Request switch
+    {
+        HttpRequestItem http => http.Method,
+        WebSocketRequestItem => "WS",
+        GraphQlRequestItem => "GQL",
+        _ => Request.Request.Kind.ToUpperInvariant(),
+    };
 
     public override string Path => Request.FilePath;
 

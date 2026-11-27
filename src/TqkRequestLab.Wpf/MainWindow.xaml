@@ -16,88 +16,16 @@
     <Window.Resources>
         <!-- Editor giữa đổi theo loại request: mỗi ViewModel một template. -->
         <DataTemplate DataType="{x:Type vm:RequestEditorViewModel}">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-                <DockPanel Grid.Row="0" Margin="0,0,0,8">
-                    <Border DockPanel.Dock="Right" CornerRadius="4" Padding="6,1" Margin="6,0,0,0" VerticalAlignment="Center"
-                            Background="{DynamicResource Brush.Warning}"
-                            Visibility="{Binding IsDirty, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="{l:Loc Editor.Unsaved}" Foreground="White" FontSize="11" />
-                    </Border>
-                    <CheckBox DockPanel.Dock="Right" Margin="8,0,0,0" Content="{l:Loc Editor.CurlIncludeSecrets}" ToolTip="{l:Loc Editor.CurlIncludeSecretsTooltip}"
-                              Foreground="{DynamicResource Brush.TextMuted}"
-                              IsChecked="{Binding DataContext.Settings.CopyCurlIncludeSecrets, RelativeSource={RelativeSource AncestorType=Window}}" />
-                    <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" FontSize="15" FontWeight="SemiBold"
-                             BorderThickness="0" Background="Transparent" Padding="0,4" />
-                </DockPanel>
-                <DockPanel Grid.Row="1" Margin="0,0,0,8">
-                    <ComboBox DockPanel.Dock="Left" Width="100" IsEditable="True" ItemsSource="{x:Static vm:RequestEditorViewModel.Methods}"
-                              Text="{Binding Method, UpdateSourceTrigger=PropertyChanged}" />
-                    <Button DockPanel.Dock="Right" Content="{l:Loc Editor.Cancel}" Margin="6,0,0,0"
-                            Command="{Binding DataContext.CancelSendCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                            Visibility="{Binding DataContext.IsSending, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}" />
-                    <Button DockPanel.Dock="Right" Content="{l:Loc Editor.Send}" Margin="6,0,0,0" Padding="18,5" ToolTip="Ctrl+Enter"
-                            Style="{StaticResource AccentButton}"
-                            Command="{Binding DataContext.SendCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
-                    <Button DockPanel.Dock="Right" Content="{l:Loc Editor.CopyAsCurl}" Margin="6,0,0,0" ToolTip="{l:Loc Editor.CopyAsCurlTooltip}"
-                            Command="{Binding DataContext.CopyAsCurlCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
-                    <TextBox Text="{Binding Url, UpdateSourceTrigger=PropertyChanged}" Margin="6,0,0,0" FontFamily="Cascadia Mono, Consolas" />
-                </DockPanel>
-                <TabControl Grid.Row="2">
-                    <TabItem Header="{l:Loc Tab.Headers}">
-                        <DataGrid ItemsSource="{Binding Headers}" AutoGenerateColumns="False" CanUserAddRows="True" CanUserDeleteRows="True">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Width="*" Binding="{Binding Key, UpdateSourceTrigger=PropertyChanged}"
-                                                    EditingElementStyle="{StaticResource GridEditingTextBox}">
-                                    <DataGridTextColumn.Header><TextBlock Text="{l:Loc Col.Name}" /></DataGridTextColumn.Header>
-                                </DataGridTextColumn>
-                                <DataGridTextColumn Width="2*" Binding="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
-                                                    EditingElementStyle="{StaticResource GridEditingTextBox}">
-                                    <DataGridTextColumn.Header><TextBlock Text="{l:Loc Col.Value}" /></DataGridTextColumn.Header>
-                                </DataGridTextColumn>
-                            </DataGrid.Columns>
-                        </DataGrid>
-                    </TabItem>
-                    <TabItem Header="{l:Loc Tab.Body}">
-                        <DockPanel>
-                            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,6">
-                                <TextBlock Text="{l:Loc Body.Type}" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource Brush.TextMuted}" />
-                                <ComboBox Width="150" ItemsSource="{x:Static vm:RequestEditorViewModel.BodyTypes}" SelectedItem="{Binding BodyType}" />
-                            </StackPanel>
-                            <Border BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" CornerRadius="6">
-                                <ae:TextEditor ShowLineNumbers="True" SyntaxHighlighting="JavaScript"
-                                               HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
-                                               b:AvalonEditBinding.Text="{Binding BodyText}" />
-                            </Border>
-                        </DockPanel>
-                    </TabItem>
-                    <TabItem Header="{l:Loc Tab.Auth}">
-                        <StackPanel Margin="2">
-                            <DockPanel Margin="0,0,0,8">
-                                <TextBlock Text="{l:Loc Auth.Type}" Width="90" VerticalAlignment="Center" />
-                                <ComboBox Width="170" HorizontalAlignment="Left" ItemsSource="{x:Static vm:RequestEditorViewModel.AuthTypes}" SelectedItem="{Binding AuthType}" />
-                            </DockPanel>
-                            <StackPanel Visibility="{Binding IsBasic, Converter={StaticResource BoolToVisibility}}">
-                                <DockPanel Margin="0,0,0,6"><TextBlock Text="{l:Loc Auth.Username}" Width="90" VerticalAlignment="Center" /><TextBox Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}" /></DockPanel>
-                                <DockPanel><TextBlock Text="{l:Loc Auth.Password}" Width="90" VerticalAlignment="Center" /><TextBox Text="{Binding Password, UpdateSourceTrigger=PropertyChanged}" /></DockPanel>
-                            </StackPanel>
-                            <DockPanel Visibility="{Binding IsBearer, Converter={StaticResource BoolToVisibility}}">
-                                <TextBlock Text="{l:Loc Auth.Token}" Width="90" VerticalAlignment="Center" /><TextBox Text="{Binding Token, UpdateSourceTrigger=PropertyChanged}" />
-                            </DockPanel>
-                            <StackPanel Visibility="{Binding IsApiKey, Converter={StaticResource BoolToVisibility}}">
-                                <DockPanel Margin="0,0,0,6"><TextBlock Text="{l:Loc Auth.Key}" Width="90" VerticalAlignment="Center" /><TextBox Text="{Binding ApiKeyName, UpdateSourceTrigger=PropertyChanged}" /></DockPanel>
-                                <DockPanel Margin="0,0,0,6"><TextBlock Text="{l:Loc Auth.Value}" Width="90" VerticalAlignment="Center" /><TextBox Text="{Binding ApiKeyValue, UpdateSourceTrigger=PropertyChanged}" /></DockPanel>
-                                <DockPanel><TextBlock Text="{l:Loc Auth.AddTo}" Width="90" VerticalAlignment="Center" /><ComboBox Width="130" HorizontalAlignment="Left" ItemsSource="{x:Static vm:RequestEditorViewModel.ApiKeyLocations}" SelectedItem="{Binding ApiKeyIn}" /></DockPanel>
-                            </StackPanel>
-                            <TextBlock Margin="0,14,0,0" Foreground="{DynamicResource Brush.TextMuted}" TextWrapping="Wrap" Text="{l:Loc Auth.Hint}" />
-                        </StackPanel>
-                    </TabItem>
-                </TabControl>
-            </Grid>
+            <views:HttpEditorView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:SseRequestEditorViewModel}">
+            <views:HttpEditorView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:GraphQlRequestEditorViewModel}">
+            <views:GraphQlEditorView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:WebSocketRequestEditorViewModel}">
+            <views:WebSocketEditorView />
         </DataTemplate>
         <DataTemplate DataType="{x:Type vm:GrpcRequestEditorViewModel}">
             <views:GrpcEditorView />
@@ -159,6 +87,9 @@
             <Button DockPanel.Dock="Left" Content="{l:Loc App.NewRequest}" Margin="6,0,0,0" Command="{Binding NewRequestCommand}" IsEnabled="{Binding HasWorkspace}" />
             <Button DockPanel.Dock="Left" Content="{l:Loc App.NewGrpc}" Margin="6,0,0,0" Command="{Binding NewGrpcRequestCommand}" IsEnabled="{Binding HasWorkspace}" ToolTip="{l:Loc App.NewGrpcTooltip}" />
             <Button DockPanel.Dock="Left" Content="{l:Loc App.NewMcp}" Margin="6,0,0,0" Command="{Binding NewMcpRequestCommand}" IsEnabled="{Binding HasWorkspace}" ToolTip="{l:Loc App.NewMcpTooltip}" />
+            <Button DockPanel.Dock="Left" Content="{l:Loc App.NewGraphQl}" Margin="6,0,0,0" Command="{Binding NewGraphQlRequestCommand}" IsEnabled="{Binding HasWorkspace}" ToolTip="{l:Loc App.NewGraphQlTooltip}" />
+            <Button DockPanel.Dock="Left" Content="{l:Loc App.NewWebSocket}" Margin="6,0,0,0" Command="{Binding NewWebSocketRequestCommand}" IsEnabled="{Binding HasWorkspace}" ToolTip="{l:Loc App.NewWebSocketTooltip}" />
+            <Button DockPanel.Dock="Left" Content="{l:Loc App.NewSse}" Margin="6,0,0,0" Command="{Binding NewSseRequestCommand}" IsEnabled="{Binding HasWorkspace}" ToolTip="{l:Loc App.NewSseTooltip}" />
             <Button DockPanel.Dock="Left" Content="{l:Loc App.NewFolder}" Margin="6,0,0,0" Command="{Binding NewFolderCommand}" IsEnabled="{Binding HasWorkspace}" />
             <Button DockPanel.Dock="Left" Content="{l:Loc App.Reload}" Margin="6,0,0,0" Command="{Binding ReloadWorkspaceCommand}" IsEnabled="{Binding HasWorkspace}" ToolTip="F5" />
             <Rectangle DockPanel.Dock="Left" Width="1" Margin="10,4" Fill="{DynamicResource Brush.Border}" />

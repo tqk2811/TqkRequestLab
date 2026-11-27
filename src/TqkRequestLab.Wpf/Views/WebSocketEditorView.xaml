@@ -1,0 +1,97 @@
+<UserControl x:Class="TqkRequestLab.Wpf.Views.WebSocketEditorView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:TqkRequestLab.Wpf.ViewModels"
+             xmlns:b="clr-namespace:TqkRequestLab.Wpf.Behaviors"
+             xmlns:views="clr-namespace:TqkRequestLab.Wpf.Views"
+             xmlns:l="clr-namespace:TqkRequestLab.Wpf.Localization"
+             xmlns:ae="http://icsharpcode.net/sharpdevelop/avalonedit"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:WebSocketRequestEditorViewModel}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" MinHeight="120" />
+            <RowDefinition Height="8" />
+            <RowDefinition Height="*" MinHeight="100" />
+        </Grid.RowDefinitions>
+        <DockPanel Grid.Row="0" Margin="0,0,0,8">
+            <Border DockPanel.Dock="Right" CornerRadius="4" Padding="6,1" Margin="6,0,0,0" VerticalAlignment="Center"
+                    Background="{DynamicResource Brush.Warning}"
+                    Visibility="{Binding IsDirty, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="{l:Loc Editor.Unsaved}" Foreground="White" FontSize="11" />
+            </Border>
+            <Border DockPanel.Dock="Left" CornerRadius="4" Padding="6,1" Margin="0,0,8,0" VerticalAlignment="Center" Background="{DynamicResource Brush.Accent}">
+                <TextBlock Text="WS" Foreground="{DynamicResource Brush.AccentText}" FontSize="11" FontWeight="Bold" />
+            </Border>
+            <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" FontSize="15" FontWeight="SemiBold"
+                     BorderThickness="0" Background="Transparent" Padding="0,4" />
+        </DockPanel>
+        <DockPanel Grid.Row="1" Margin="0,0,0,6">
+            <Button DockPanel.Dock="Right" Content="{l:Loc Ws.Disconnect}" Margin="6,0,0,0" Command="{Binding DisconnectCommand}"
+                    Visibility="{Binding IsConnected, Converter={StaticResource BoolToVisibility}}" />
+            <Button DockPanel.Dock="Right" Content="{l:Loc Ws.Connect}" Margin="6,0,0,0" Command="{Binding ConnectCommand}" ToolTip="{l:Loc Ws.ConnectTooltip}"
+                    Visibility="{Binding IsConnected, Converter={StaticResource InverseBoolToVisibility}}" />
+            <TextBox Text="{Binding Url, UpdateSourceTrigger=PropertyChanged}" FontFamily="Cascadia Mono, Consolas" ToolTip="{l:Loc Ws.UrlTooltip}" />
+        </DockPanel>
+        <TextBlock Grid.Row="2" Margin="0,0,0,8" Text="{Binding ConnectionStatus}" Foreground="{DynamicResource Brush.TextMuted}" TextTrimming="CharacterEllipsis" />
+        <TabControl Grid.Row="3">
+            <TabItem Header="{l:Loc Tab.Message}">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                        <ComboBox DockPanel.Dock="Left" Width="90" ItemsSource="{x:Static vm:WebSocketRequestEditorViewModel.PayloadTypes}" SelectedItem="{Binding MessageType}"
+                                  ToolTip="{l:Loc Ws.MessageTypeTooltip}" />
+                        <Button DockPanel.Dock="Right" Content="{l:Loc Editor.Send}" Padding="18,5" ToolTip="Ctrl+Enter" Style="{StaticResource AccentButton}"
+                                Command="{Binding SendMessageCommand}" />
+                        <TextBlock Margin="8,0" Text="{l:Loc Ws.MessageHint}" Foreground="{DynamicResource Brush.TextMuted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    </DockPanel>
+                    <Border BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" CornerRadius="6">
+                        <ae:TextEditor ShowLineNumbers="True" SyntaxHighlighting="JavaScript" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                                       b:AvalonEditBinding.Text="{Binding Message}" />
+                    </Border>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="{l:Loc Tab.Headers}">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                        <TextBlock DockPanel.Dock="Left" Text="{l:Loc Ws.Subprotocols}" Margin="0,0,6,0" VerticalAlignment="Center" />
+                        <TextBox Text="{Binding SubprotocolsText, UpdateSourceTrigger=PropertyChanged}" ToolTip="{l:Loc Ws.SubprotocolsTooltip}" FontFamily="Cascadia Mono, Consolas" />
+                    </DockPanel>
+                    <views:HeadersGrid />
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="{l:Loc Tab.Auth}">
+                <views:AuthPanel />
+            </TabItem>
+        </TabControl>
+        <GridSplitter Grid.Row="4" HorizontalAlignment="Stretch" Background="Transparent" />
+        <DockPanel Grid.Row="5">
+            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,4">
+                <Button DockPanel.Dock="Right" Content="{l:Loc Ws.ClearLog}" Command="{Binding ClearLogCommand}" />
+                <TextBlock Text="{l:Loc Ws.Log}" FontWeight="SemiBold" VerticalAlignment="Center" />
+            </DockPanel>
+            <DataGrid ItemsSource="{Binding Log}" AutoGenerateColumns="False" IsReadOnly="True" RowHeight="NaN">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Width="84" Binding="{Binding TimeText}">
+                        <DataGridTextColumn.Header><TextBlock Text="{l:Loc Col.Time}" /></DataGridTextColumn.Header>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Width="28" Binding="{Binding DirectionText}" Header="" />
+                    <DataGridTextColumn Width="*" Binding="{Binding Content}">
+                        <DataGridTextColumn.Header><TextBlock Text="{l:Loc Col.Message}" /></DataGridTextColumn.Header>
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="FontFamily" Value="Cascadia Mono, Consolas" />
+                                <Setter Property="TextWrapping" Value="Wrap" />
+                                <Setter Property="Margin" Value="0,3" />
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+        </DockPanel>
+    </Grid>
+</UserControl>

@@ -143,4 +143,44 @@
   <data name="Error.Unexpected" xml:space="preserve"><value>Lỗi không mong muốn: {0}</value></data>
   <data name="Editor.CurlIncludeSecrets" xml:space="preserve"><value>cURL kèm secret</value></data>
   <data name="Editor.CurlIncludeSecretsTooltip" xml:space="preserve"><value>Điền giá trị thật của biến secret (.secrets.local.yaml) vào lệnh cURL được chép. Tắt: giữ nguyên {{tên}}.</value></data>
+  <data name="App.NewGraphQl" xml:space="preserve"><value>GraphQL mới</value></data>
+  <data name="App.NewGraphQlTooltip" xml:space="preserve"><value>Tạo request GraphQL mới</value></data>
+  <data name="App.NewWebSocket" xml:space="preserve"><value>WebSocket mới</value></data>
+  <data name="App.NewWebSocketTooltip" xml:space="preserve"><value>Tạo request WebSocket mới, giữ kết nối ngay trong editor</value></data>
+  <data name="App.NewSse" xml:space="preserve"><value>SSE mới</value></data>
+  <data name="App.NewSseTooltip" xml:space="preserve"><value>Tạo request Server-Sent Events mới</value></data>
+  <data name="Dialog.NewWebSocketRequest" xml:space="preserve"><value>Request WebSocket mới</value></data>
+  <data name="Dialog.NewSseRequest" xml:space="preserve"><value>Request SSE mới</value></data>
+  <data name="Dialog.NewGraphQlRequest" xml:space="preserve"><value>Request GraphQL mới</value></data>
+  <data name="Tab.Query" xml:space="preserve"><value>Query</value></data>
+  <data name="Tab.Message" xml:space="preserve"><value>Tin nhắn</value></data>
+  <data name="Sse.Stop" xml:space="preserve"><value>Dừng</value></data>
+  <data name="Sse.Hint" xml:space="preserve"><value>Event hiện trực tiếp ở tab Stream bên phải. Bấm Dừng để ngắt stream.</value></data>
+  <data name="GraphQl.LoadSchema" xml:space="preserve"><value>Nạp schema</value></data>
+  <data name="GraphQl.LoadSchemaTooltip" xml:space="preserve"><value>Chạy truy vấn introspection để lấy type và field cho gợi ý</value></data>
+  <data name="GraphQl.UrlTooltip" xml:space="preserve"><value>Endpoint GraphQL, gửi bằng HTTP POST với thân JSON</value></data>
+  <data name="GraphQl.LoadingSchema" xml:space="preserve"><value>Đang nạp schema…</value></data>
+  <data name="GraphQl.SchemaLoaded" xml:space="preserve"><value>Đã nạp schema: {0} type. Gõ chữ cái hoặc Ctrl+Space để xem gợi ý.</value></data>
+  <data name="GraphQl.SchemaFailed" xml:space="preserve"><value>Không nạp được schema: {0}</value></data>
+  <data name="GraphQl.QueryTooltip" xml:space="preserve"><value>Query GraphQL; Ctrl+Space để xem gợi ý</value></data>
+  <data name="GraphQl.Variables" xml:space="preserve"><value>Biến (object JSON)</value></data>
+  <data name="GraphQl.OperationName" xml:space="preserve"><value>Tên operation</value></data>
+  <data name="Ws.Connect" xml:space="preserve"><value>Kết nối</value></data>
+  <data name="Ws.ConnectTooltip" xml:space="preserve"><value>Mở kết nối WebSocket và giữ trong editor này</value></data>
+  <data name="Ws.Disconnect" xml:space="preserve"><value>Ngắt kết nối</value></data>
+  <data name="Ws.Connecting" xml:space="preserve"><value>Đang kết nối…</value></data>
+  <data name="Ws.Connected" xml:space="preserve"><value>Đã kết nối tới {0}.</value></data>
+  <data name="Ws.ConnectedWithProtocol" xml:space="preserve"><value>Đã kết nối tới {0} (subprotocol {1}).</value></data>
+  <data name="Ws.ConnectFailed" xml:space="preserve"><value>Không kết nối được: {0}</value></data>
+  <data name="Ws.Disconnected" xml:space="preserve"><value>Đã ngắt kết nối.</value></data>
+  <data name="Ws.Closed" xml:space="preserve"><value>Kết nối đã đóng.</value></data>
+  <data name="Ws.InvalidBase64" xml:space="preserve"><value>Tin nhị phân phải là chuỗi base64.</value></data>
+  <data name="Ws.SendFailed" xml:space="preserve"><value>Không gửi được: {0}</value></data>
+  <data name="Ws.UrlTooltip" xml:space="preserve"><value>Địa chỉ ws:// hoặc wss://; http(s):// được tự đổi</value></data>
+  <data name="Ws.MessageTypeTooltip" xml:space="preserve"><value>Văn bản, hoặc nhị phân viết dạng base64</value></data>
+  <data name="Ws.MessageHint" xml:space="preserve"><value>Gửi sẽ tự kết nối nếu chưa có. Biến {{name}} được thay.</value></data>
+  <data name="Ws.Subprotocols" xml:space="preserve"><value>Subprotocol</value></data>
+  <data name="Ws.SubprotocolsTooltip" xml:space="preserve"><value>Cách nhau bằng dấu phẩy, theo thứ tự ưu tiên</value></data>
+  <data name="Ws.ClearLog" xml:space="preserve"><value>Xoá</value></data>
+  <data name="Ws.Log" xml:space="preserve"><value>Tin nhắn</value></data>
 </root>

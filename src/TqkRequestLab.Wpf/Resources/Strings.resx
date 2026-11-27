@@ -143,4 +143,44 @@
   <data name="Error.Unexpected" xml:space="preserve"><value>Unexpected error: {0}</value></data>
   <data name="Editor.CurlIncludeSecrets" xml:space="preserve"><value>cURL with secrets</value></data>
   <data name="Editor.CurlIncludeSecretsTooltip" xml:space="preserve"><value>Put real values of secret variables (.secrets.local.yaml) into the copied cURL. Off: they stay as {{name}}.</value></data>
+  <data name="App.NewGraphQl" xml:space="preserve"><value>New GraphQL</value></data>
+  <data name="App.NewGraphQlTooltip" xml:space="preserve"><value>New GraphQL request</value></data>
+  <data name="App.NewWebSocket" xml:space="preserve"><value>New WebSocket</value></data>
+  <data name="App.NewWebSocketTooltip" xml:space="preserve"><value>New WebSocket request with a live connection in the editor</value></data>
+  <data name="App.NewSse" xml:space="preserve"><value>New SSE</value></data>
+  <data name="App.NewSseTooltip" xml:space="preserve"><value>New Server-Sent Events request</value></data>
+  <data name="Dialog.NewWebSocketRequest" xml:space="preserve"><value>New WebSocket request</value></data>
+  <data name="Dialog.NewSseRequest" xml:space="preserve"><value>New SSE request</value></data>
+  <data name="Dialog.NewGraphQlRequest" xml:space="preserve"><value>New GraphQL request</value></data>
+  <data name="Tab.Query" xml:space="preserve"><value>Query</value></data>
+  <data name="Tab.Message" xml:space="preserve"><value>Message</value></data>
+  <data name="Sse.Stop" xml:space="preserve"><value>Stop</value></data>
+  <data name="Sse.Hint" xml:space="preserve"><value>Events show up live in the Stream tab on the right. Stop ends the stream.</value></data>
+  <data name="GraphQl.LoadSchema" xml:space="preserve"><value>Load schema</value></data>
+  <data name="GraphQl.LoadSchemaTooltip" xml:space="preserve"><value>Run an introspection query to get types and fields for suggestions</value></data>
+  <data name="GraphQl.UrlTooltip" xml:space="preserve"><value>GraphQL endpoint, sent as HTTP POST with a JSON body</value></data>
+  <data name="GraphQl.LoadingSchema" xml:space="preserve"><value>Loading schema…</value></data>
+  <data name="GraphQl.SchemaLoaded" xml:space="preserve"><value>Schema loaded: {0} type(s). Type a letter or press Ctrl+Space for suggestions.</value></data>
+  <data name="GraphQl.SchemaFailed" xml:space="preserve"><value>Cannot load schema: {0}</value></data>
+  <data name="GraphQl.QueryTooltip" xml:space="preserve"><value>GraphQL query; Ctrl+Space shows suggestions</value></data>
+  <data name="GraphQl.Variables" xml:space="preserve"><value>Variables (JSON object)</value></data>
+  <data name="GraphQl.OperationName" xml:space="preserve"><value>Operation name</value></data>
+  <data name="Ws.Connect" xml:space="preserve"><value>Connect</value></data>
+  <data name="Ws.ConnectTooltip" xml:space="preserve"><value>Open the WebSocket connection and keep it in this editor</value></data>
+  <data name="Ws.Disconnect" xml:space="preserve"><value>Disconnect</value></data>
+  <data name="Ws.Connecting" xml:space="preserve"><value>Connecting…</value></data>
+  <data name="Ws.Connected" xml:space="preserve"><value>Connected to {0}.</value></data>
+  <data name="Ws.ConnectedWithProtocol" xml:space="preserve"><value>Connected to {0} (subprotocol {1}).</value></data>
+  <data name="Ws.ConnectFailed" xml:space="preserve"><value>Cannot connect: {0}</value></data>
+  <data name="Ws.Disconnected" xml:space="preserve"><value>Disconnected.</value></data>
+  <data name="Ws.Closed" xml:space="preserve"><value>Connection closed.</value></data>
+  <data name="Ws.InvalidBase64" xml:space="preserve"><value>Binary messages must be base64.</value></data>
+  <data name="Ws.SendFailed" xml:space="preserve"><value>Cannot send: {0}</value></data>
+  <data name="Ws.UrlTooltip" xml:space="preserve"><value>ws:// or wss:// address; http(s):// is converted</value></data>
+  <data name="Ws.MessageTypeTooltip" xml:space="preserve"><value>Text, or Binary written as base64</value></data>
+  <data name="Ws.MessageHint" xml:space="preserve"><value>Send connects first when needed. Variables {{name}} are resolved.</value></data>
+  <data name="Ws.Subprotocols" xml:space="preserve"><value>Subprotocols</value></data>
+  <data name="Ws.SubprotocolsTooltip" xml:space="preserve"><value>Comma-separated, in order of preference</value></data>
+  <data name="Ws.ClearLog" xml:space="preserve"><value>Clear</value></data>
+  <data name="Ws.Log" xml:space="preserve"><value>Messages</value></data>
 </root>

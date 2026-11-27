@@ -85,6 +85,7 @@ public class SnapshotRenderer
                 Render(window, $"main-{theme.ToString().ToLowerInvariant()}-{lang}.png");
                 RenderGrpc(window, vm, $"grpc-{theme.ToString().ToLowerInvariant()}-{lang}.png");
                 RenderMcp(window, vm, $"mcp-{theme.ToString().ToLowerInvariant()}-{lang}.png");
+                RenderStreaming(window, vm, theme.ToString().ToLowerInvariant(), lang);
                 SelectHttp(window, vm);
 
                 PromptWindow prompt = new(LocalizationManager.Instance["Dialog.NewRequest"],
@@ -209,6 +210,60 @@ public class SnapshotRenderer
         Render(window, fileName);
     }
 
+    /// <summary>Editor SSE (log event giả lập), GraphQL (schema nạp sẵn) và WebSocket (log tin gửi/nhận giả lập).</summary>
+    private void RenderStreaming(Window window, MainViewModel vm, string theme, string lang)
+    {
+        if (FindRequest(vm.RootNodes, r => r is SseRequestItem) is { } sse)
+        {
+            Select(window, vm, sse);
+            vm.StreamLog.Clear();
+            vm.StreamLog.Add(new StreamMessageViewModel(new StreamMessage(TimeSpan.FromMilliseconds(40), StreamDirection.Received, "event: tick\nid: 1\n{\"n\":1}")));
+            vm.StreamLog.Add(new StreamMessageViewModel(new StreamMessage(TimeSpan.FromMilliseconds(1040), StreamDirection.Received, "event: tick\nid: 2\n{\"n\":2}")));
+            vm.StreamLog.Add(new StreamMessageViewModel(new StreamMessage(TimeSpan.FromMilliseconds(1500), StreamDirection.Info, "Stopped (2 events).")));
+            vm.Response = new ResponseViewModel(new RequestResult
+            {
+                StatusCode = 200,
+                ReasonPhrase = "OK",
+                ContentType = "text/event-stream",
+                Body = Encoding.UTF8.GetBytes("event: tick\nid: 1\ndata: {\"n\":1}\n\n"),
+                Elapsed = TimeSpan.FromMilliseconds(1500),
+                SentRequestLine = "GET https://api.example.com/events",
+            });
+            Render(window, $"sse-{theme}-{lang}.png");
+        }
+        if (FindRequest(vm.RootNodes, r => r is GraphQlRequestItem) is { } gql)
+        {
+            Select(window, vm, gql);
+            if (vm.Editor is GraphQlRequestEditorViewModel editor)
+                editor.SchemaStatus = LocalizationManager.Instance.Format("GraphQl.SchemaLoaded", 12);
+            vm.Response = new ResponseViewModel(new RequestResult
+            {
+                StatusCode = 200,
+                ReasonPhrase = "OK",
+                ContentType = "application/json",
+                Body = Encoding.UTF8.GetBytes("{\"data\":{\"user\":{\"id\":\"1\",\"name\":\"Nguyễn Văn A\"}}}"),
+                Elapsed = TimeSpan.FromMilliseconds(88),
+                SentRequestLine = "POST https://api.example.com/graphql",
+            });
+            Render(window, $"graphql-{theme}-{lang}.png");
+        }
+        if (FindRequest(vm.RootNodes, r => r is WebSocketRequestItem) is { } ws)
+        {
+            Select(window, vm, ws);
+            if (vm.Editor is WebSocketRequestEditorViewModel editor)
+            {
+                editor.Log.Clear();
+                editor.Log.Add(new StreamMessageViewModel(new StreamMessage(TimeSpan.Zero, StreamDirection.Info, "Connected (subprotocol: chat).")));
+                editor.Log.Add(new StreamMessageViewModel(new StreamMessage(TimeSpan.FromMilliseconds(12), StreamDirection.Sent, "{\"type\":\"hello\"}")));
+                editor.Log.Add(new StreamMessageViewModel(new StreamMessage(TimeSpan.FromMilliseconds(30), StreamDirection.Received, "{\"type\":\"welcome\",\"user\":\"Lan\"}")));
+                editor.Log.Add(new StreamMessageViewModel(new StreamMessage(TimeSpan.FromMilliseconds(31), StreamDirection.Received, "[binary 3 bytes] AQID")));
+                editor.ConnectionStatus = LocalizationManager.Instance.Format("Ws.ConnectedWithProtocol", "wss://echo.example.com/ws", "chat");
+            }
+            vm.Response = null;
+            Render(window, $"websocket-{theme}-{lang}.png");
+        }
+    }
+
     private void Render(Window window, string fileName)
     {
         // Chờ binding/layout xử lý xong các thay đổi theme/ngôn ngữ.
@@ -266,6 +321,11 @@ public class SnapshotRenderer
             "kind: grpc\nname: Say hello stream\norder: 10\nurl: http://localhost:5000\nsource: protoFiles\nprotoFiles:\n- greet.proto\nservice: greet.Greeter\nmethod: SayHelloStream\nmetadata:\n  authorization: Bearer {{token}}\nbody: |\n  {\n    \"name\": \"Lan\"\n  }\n");
         Write("mcp/local-server.mcp.yaml",
             "kind: mcp\nname: Local server\norder: 10\ntransport: stdio\ncommand: dotnet\nargs:\n- server.dll\noperation: callTool\ntarget: echo\narguments: |\n  {\"text\": \"xin chào\"}\n");
+        Write("requests/streaming/events.sse.yaml", "kind: sse\nname: Live events\norder: 10\nmethod: GET\nurl: \"{{baseUrl}}/events\"\nheaders:\n  Last-Event-ID: \"0\"\n");
+        Write("requests/streaming/get-user.gql.yaml",
+            "kind: graphql\nname: Get user (GraphQL)\norder: 20\nurl: \"{{baseUrl}}/graphql\"\noperationName: GetUser\nquery: |\n  query GetUser($id: ID!) {\n    user(id: $id) {\n      id\n      name\n    }\n  }\ngraphqlVariables: |\n  {\"id\": \"{{userId}}\"}\n");
+        Write("requests/streaming/chat.ws.yaml",
+            "kind: websocket\nname: Chat socket\norder: 30\nurl: wss://echo.example.com/ws\nsubprotocols:\n- chat\nmessage: |\n  {\"type\": \"hello\"}\n");
         return root;
     }
 }
