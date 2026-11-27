@@ -43,9 +43,37 @@ public class StreamingExecutorTests
 
         Assert.True(r.IsSuccess, r.Error);
         string[] received = r.Messages.Where(m => m.Direction == StreamDirection.Received).Select(m => m.Content).ToArray();
-        Assert.Equal(["event: tick\nid: 1\na", "line1\nline2", "retry: 500\nno-space"], received);
+        // Last event ID giữ qua các event sau theo đặc tả.
+        Assert.Equal(["event: tick\nid: 1\na", "id: 1\nline1\nline2", "id: 1\nretry: 500\nno-space"], received);
         Assert.Equal(r.Messages.Count, live.Count);
         Assert.Contains("data: a", Encoding.UTF8.GetString(r.Body));
+    }
+
+    [Fact]
+    public void SseParser_KeepsLastEventId_AcrossEvents()
+    {
+        SseParser p = new();
+        List<SseEvent> events = new();
+        foreach (string line in new[] { "id: 5", "data: a", "", "data: b", "" })
+            if (p.PushLine(line) is { } e) events.Add(e);
+
+        Assert.Equal(["5", "5"], events.Select(e => e.Id));
+    }
+
+    [Fact]
+    public async Task Sse_LongLine_IsCappedAndReported()
+    {
+        await using StreamingTestServer server = await StreamingTestServer.StartAsync();
+        using SseRequestExecutor executor = new() { MaxLineChars = 1000 };
+
+        RequestResult r = await executor.ExecuteAsync(Context(new SseRequestItem { Name = "s", Url = server.Address + "/sse/longline" }));
+
+        Assert.True(r.IsSuccess, r.Error);
+        List<StreamMessage> received = r.Messages.Where(m => m.Direction == StreamDirection.Received).ToList();
+        Assert.Equal(2, received.Count);
+        Assert.Contains(new string('x', 994), received[0].Content);
+        Assert.DoesNotContain(new string('x', 995), received[0].Content);
+        Assert.Contains(r.Messages, m => m.Direction == StreamDirection.Info && m.Content.Contains("truncated 4006", StringComparison.Ordinal));
     }
 
     [Fact]

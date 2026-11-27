@@ -54,6 +54,11 @@ public sealed class StreamingTestServer : IAsyncDisposable
             ctx.Response.ContentType = "text/event-stream";
             await ctx.Response.WriteAsync(": comment\n\nevent: tick\nid: 1\ndata: a\n\ndata: line1\r\ndata: line2\r\n\r\nretry: 500\ndata:no-space\n\n");
         });
+        app.MapGet("/sse/longline", async ctx =>
+        {
+            ctx.Response.ContentType = "text/event-stream";
+            await ctx.Response.WriteAsync("data: " + new string('x', 5000) + "\n\ndata: after\n\n");
+        });
         app.MapGet("/sse/hold", async (HttpContext ctx, CancellationToken ct) =>
         {
             ctx.Response.ContentType = "text/event-stream";

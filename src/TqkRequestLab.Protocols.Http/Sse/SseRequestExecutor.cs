@@ -35,6 +35,9 @@ public sealed class SseRequestExecutor : IRequestExecutor, IDisposable
 
     public TimeSpan ConnectTimeout { get; set; } = TimeSpan.FromSeconds(100);
 
+    /// <summary>Số ký tự tối đa giữ của một dòng; phần thừa bị bỏ và báo trong log, chặn server gửi dòng vô tận làm phình bộ nhớ.</summary>
+    public int MaxLineChars { get; set; } = 1024 * 1024;
+
     public async Task<RequestResult> ExecuteAsync(RequestExecutionContext context, CancellationToken cancellationToken = default)
     {
         if (context.Request is not SseRequestItem request)
@@ -99,10 +102,12 @@ public sealed class SseRequestExecutor : IRequestExecutor, IDisposable
                 try
                 {
                     await using Stream stream = await response.Content.ReadAsStreamAsync(cancellationToken);
-                    using StreamReader reader = new(stream, Encoding.UTF8);
+                    using StreamReader streamReader = new(stream, Encoding.UTF8);
+                    BoundedLineReader reader = new(streamReader, MaxLineChars);
                     SseParser parser = new();
                     while (await reader.ReadLineAsync(cancellationToken) is { } line)
                     {
+                        if (reader.LastDropped > 0) Log(StreamDirection.Info, $"Line longer than {MaxLineChars} chars: truncated {reader.LastDropped} chars.");
                         if (raw.Length < MaxRawBodyChars) raw.Append(line).Append('\n');
                         // Response lỗi (4xx/5xx) thường không phải event stream: chỉ giữ body để xem.
                         if (!response.IsSuccessStatusCode) continue;
