@@ -66,8 +66,12 @@ public sealed class GraphQlRequestExecutor : IRequestExecutor
         return http;
     }
 
+    /// <summary>Bản sao đủ mọi trường của <see cref="RequestResult"/>, chỉ đổi nhãn và cờ thành công.</summary>
     private static RequestResult Copy(RequestResult r, bool success, string label) => new()
     {
+        Error = r.Error,
+        Trailers = r.Trailers,
+        Messages = r.Messages,
         StatusCode = r.StatusCode,
         ReasonPhrase = r.ReasonPhrase,
         Headers = r.Headers,

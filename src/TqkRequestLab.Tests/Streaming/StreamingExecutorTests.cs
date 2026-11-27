@@ -66,6 +66,26 @@ public class StreamingExecutorTests
     }
 
     [Fact]
+    public void GraphQl_ErrorCopy_KeepsEveryResultField()
+    {
+        RequestResult full = new()
+        {
+            StatusCode = 200, ReasonPhrase = "OK", Headers = [new ResponseHeader("a", "b")], Body = [1], ContentType = "application/json",
+            TimeToHeaders = TimeSpan.FromMilliseconds(1), Elapsed = TimeSpan.FromMilliseconds(2), Error = "e", SentRequestLine = "POST x",
+            Trailers = [new ResponseHeader("t", "1")], Messages = [new StreamMessage(TimeSpan.Zero, StreamDirection.Info, "m")], StatusLabel = "old",
+        };
+        // Copy là private: gọi qua reflection để chặn việc thêm trường vào RequestResult mà quên chép.
+        System.Reflection.MethodInfo copy = typeof(GraphQlRequestExecutor).GetMethod("Copy", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
+        RequestResult copied = (RequestResult)copy.Invoke(null, [full, false, "GraphQL errors"])!;
+
+        foreach (System.Reflection.PropertyInfo p in typeof(RequestResult).GetProperties())
+        {
+            if (p.Name is nameof(RequestResult.StatusLabel) or nameof(RequestResult.IsSuccess)) continue;
+            Assert.True(Equals(p.GetValue(full), p.GetValue(copied)), p.Name);
+        }
+    }
+
+    [Fact]
     public async Task GraphQl_ResolvesVariablesOnlyOnce()
     {
         await using StreamingTestServer server = await StreamingTestServer.StartAsync();
