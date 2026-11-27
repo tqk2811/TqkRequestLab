@@ -37,6 +37,7 @@ public class GrpcRequestFileCodec : IRequestFileCodec
             DeadlineSeconds = file.DeadlineSeconds,
             Body = file.Body ?? "{}",
             Variables = FileModelMapper.ToModel(file.Variables),
+            Scripts = FileModelMapper.ToModel(file.Scripts),
         };
     }
 
@@ -60,6 +61,7 @@ public class GrpcRequestFileCodec : IRequestFileCodec
             DeadlineSeconds = grpc.DeadlineSeconds,
             Body = string.IsNullOrWhiteSpace(grpc.Body) ? null : EnsureTrailingNewLine(grpc.Body),
             Variables = FileModelMapper.ToFile(grpc.Variables),
+            Scripts = FileModelMapper.ToFile(grpc.Scripts),
         };
         return _yaml.Write(path, file);
     }

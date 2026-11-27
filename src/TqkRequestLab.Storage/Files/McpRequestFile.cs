@@ -20,4 +20,5 @@ internal class McpRequestFile
     [YamlMember(Order = 11)] public string? Target { get; set; }
     [YamlMember(Order = 12, ScalarStyle = ScalarStyle.Literal)] public string? Arguments { get; set; }
     [YamlMember(Order = 13)] public Dictionary<string, string>? Variables { get; set; }
+    [YamlMember(Order = 100)] public ScriptsFile? Scripts { get; set; }
 }

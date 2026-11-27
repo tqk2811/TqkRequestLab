@@ -38,6 +38,7 @@ public class McpRequestFileCodec : IRequestFileCodec
             Target = file.Target ?? string.Empty,
             ArgumentsJson = file.Arguments ?? "{}",
             Variables = FileModelMapper.ToModel(file.Variables),
+            Scripts = FileModelMapper.ToModel(file.Scripts),
         };
     }
 
@@ -66,6 +67,7 @@ public class McpRequestFileCodec : IRequestFileCodec
                 ? GrpcRequestFileCodec.EnsureTrailingNewLine(mcp.ArgumentsJson)
                 : null,
             Variables = FileModelMapper.ToFile(mcp.Variables),
+            Scripts = FileModelMapper.ToFile(mcp.Scripts),
         };
         return _yaml.Write(path, file);
     }

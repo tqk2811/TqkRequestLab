@@ -37,6 +37,7 @@ public class HttpRequestFileCodec : IRequestFileCodec
             },
             Auth = FileModelMapper.ToModel(file.Auth),
             Variables = FileModelMapper.ToModel(file.Variables),
+            Scripts = FileModelMapper.ToModel(file.Scripts),
         };
     }
 
@@ -58,6 +59,7 @@ public class HttpRequestFileCodec : IRequestFileCodec
                 : new BodyFile { Type = FileModelMapper.EnumToFile(http.Body.Type), Content = http.Body.Content },
             Auth = FileModelMapper.ToFile(http.Auth),
             Variables = FileModelMapper.ToFile(http.Variables),
+            Scripts = FileModelMapper.ToFile(http.Scripts),
         };
         return _yaml.Write(path, file);
     }

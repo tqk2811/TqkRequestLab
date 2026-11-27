@@ -19,4 +19,5 @@ internal class GrpcRequestFile
     [YamlMember(Order = 10)] public int? DeadlineSeconds { get; set; }
     [YamlMember(Order = 11, ScalarStyle = ScalarStyle.Literal)] public string? Body { get; set; }
     [YamlMember(Order = 12)] public Dictionary<string, string>? Variables { get; set; }
+    [YamlMember(Order = 100)] public ScriptsFile? Scripts { get; set; }
 }

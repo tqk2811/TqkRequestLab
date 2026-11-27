@@ -33,6 +33,7 @@ public class GraphQlRequestFileCodec : IRequestFileCodec
             Query = file.Query ?? string.Empty,
             VariablesJson = file.GraphQlVariables ?? string.Empty,
             Variables = FileModelMapper.ToModel(file.Variables),
+            Scripts = FileModelMapper.ToModel(file.Scripts),
         };
     }
 
@@ -53,6 +54,7 @@ public class GraphQlRequestFileCodec : IRequestFileCodec
             Query = string.IsNullOrWhiteSpace(gql.Query) ? null : GrpcRequestFileCodec.EnsureTrailingNewLine(gql.Query),
             GraphQlVariables = string.IsNullOrWhiteSpace(gql.VariablesJson) ? null : GrpcRequestFileCodec.EnsureTrailingNewLine(gql.VariablesJson),
             Variables = FileModelMapper.ToFile(gql.Variables),
+            Scripts = FileModelMapper.ToFile(gql.Scripts),
         };
         return _yaml.Write(path, file);
     }

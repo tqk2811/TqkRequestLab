@@ -34,6 +34,7 @@ public class WebSocketRequestFileCodec : IRequestFileCodec
             MessageType = FileModelMapper.EnumToModel(file.MessageType, WebSocketPayloadType.Text),
             Message = file.Message ?? string.Empty,
             Variables = FileModelMapper.ToModel(file.Variables),
+            Scripts = FileModelMapper.ToModel(file.Scripts),
         };
     }
 
@@ -54,6 +55,7 @@ public class WebSocketRequestFileCodec : IRequestFileCodec
             MessageType = ws.MessageType == WebSocketPayloadType.Text ? null : FileModelMapper.EnumToFile(ws.MessageType),
             Message = string.IsNullOrEmpty(ws.Message) ? null : GrpcRequestFileCodec.EnsureTrailingNewLine(ws.Message),
             Variables = FileModelMapper.ToFile(ws.Variables),
+            Scripts = FileModelMapper.ToFile(ws.Scripts),
         };
         return _yaml.Write(path, file);
     }

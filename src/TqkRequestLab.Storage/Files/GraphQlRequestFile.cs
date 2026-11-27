@@ -16,4 +16,5 @@ internal class GraphQlRequestFile
     [YamlMember(Order = 7, ScalarStyle = ScalarStyle.Literal)] public string? Query { get; set; }
     [YamlMember(Order = 8, Alias = "graphqlVariables", ScalarStyle = ScalarStyle.Literal)] public string? GraphQlVariables { get; set; }
     [YamlMember(Order = 9)] public Dictionary<string, string>? Variables { get; set; }
+    [YamlMember(Order = 100)] public ScriptsFile? Scripts { get; set; }
 }

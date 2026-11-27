@@ -37,6 +37,7 @@ public class SseRequestFileCodec : IRequestFileCodec
             },
             Auth = FileModelMapper.ToModel(file.Auth),
             Variables = FileModelMapper.ToModel(file.Variables),
+            Scripts = FileModelMapper.ToModel(file.Scripts),
         };
     }
 
@@ -58,6 +59,7 @@ public class SseRequestFileCodec : IRequestFileCodec
                 : new BodyFile { Type = FileModelMapper.EnumToFile(sse.Body.Type), Content = sse.Body.Content },
             Auth = FileModelMapper.ToFile(sse.Auth),
             Variables = FileModelMapper.ToFile(sse.Variables),
+            Scripts = FileModelMapper.ToFile(sse.Scripts),
         };
         return _yaml.Write(path, file);
     }

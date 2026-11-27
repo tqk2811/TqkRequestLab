@@ -42,6 +42,7 @@ public class GrpcRequestItem : RequestItem
         Name = Name,
         Order = Order,
         Variables = new(Variables),
+        Scripts = Scripts.Clone(),
         Url = Url,
         Source = Source,
         ProtoFiles = new(ProtoFiles),

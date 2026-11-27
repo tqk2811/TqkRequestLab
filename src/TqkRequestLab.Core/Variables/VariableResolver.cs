@@ -19,6 +19,9 @@ public partial class VariableResolver : IVariableResolver
         _scopes = scopesHighestFirst.ToList();
     }
 
+    /// <summary>Bộ thay biến mới có thêm <paramref name="scope"/> ở ưu tiên cao nhất (dictionary được đọc trực tiếp, sửa sau vẫn thấy).</summary>
+    public VariableResolver WithTopScope(IReadOnlyDictionary<string, string> scope) => new([scope, .. _scopes]);
+
     [GeneratedRegex(@"\{\{\s*([^{}\s]+)\s*\}\}")]
     private static partial Regex VariablePattern();
 

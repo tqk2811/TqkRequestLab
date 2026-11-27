@@ -36,6 +36,7 @@ public class WebSocketRequestItem : RequestItem
         Name = Name,
         Order = Order,
         Variables = new(Variables),
+        Scripts = Scripts.Clone(),
         Url = Url,
         Headers = new(Headers),
         Auth = Auth.Clone(),

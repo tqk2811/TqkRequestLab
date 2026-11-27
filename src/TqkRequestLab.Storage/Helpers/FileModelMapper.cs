@@ -45,6 +45,14 @@ internal static class FileModelMapper
         };
     }
 
+    public static RequestScripts ToModel(ScriptsFile? file) => new() { PreRequest = file?.PreRequest, Test = file?.Test };
+
+    public static ScriptsFile? ToFile(RequestScripts scripts) => scripts.IsEmpty
+        ? null
+        : new ScriptsFile { PreRequest = NullIfBlank(scripts.PreRequest), Test = NullIfBlank(scripts.Test) };
+
+    private static string? NullIfBlank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s;
+
     /// <summary>Chỉ ghi các trường thuộc kiểu auth đang chọn; <see cref="AuthType.Inherit"/> thì bỏ hẳn khoá.</summary>
     public static AuthFile? ToFile(AuthSettings auth) => auth.Type switch
     {

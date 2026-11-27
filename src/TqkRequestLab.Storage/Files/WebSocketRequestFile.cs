@@ -16,4 +16,5 @@ internal class WebSocketRequestFile
     [YamlMember(Order = 7)] public string? MessageType { get; set; }
     [YamlMember(Order = 8, ScalarStyle = ScalarStyle.Literal)] public string? Message { get; set; }
     [YamlMember(Order = 9)] public Dictionary<string, string>? Variables { get; set; }
+    [YamlMember(Order = 100)] public ScriptsFile? Scripts { get; set; }
 }

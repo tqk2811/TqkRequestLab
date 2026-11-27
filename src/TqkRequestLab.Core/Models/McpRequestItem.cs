@@ -41,6 +41,7 @@ public class McpRequestItem : RequestItem
         Name = Name,
         Order = Order,
         Variables = new(Variables),
+        Scripts = Scripts.Clone(),
         Transport = Transport,
         Command = Command,
         Arguments = new(Arguments),

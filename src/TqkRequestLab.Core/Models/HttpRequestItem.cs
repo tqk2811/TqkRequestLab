@@ -23,6 +23,7 @@ public class HttpRequestItem : RequestItem
         Name = Name,
         Order = Order,
         Variables = new(Variables),
+        Scripts = Scripts.Clone(),
         Method = Method,
         Url = Url,
         Headers = new(Headers),

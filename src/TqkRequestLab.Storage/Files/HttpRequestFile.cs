@@ -14,4 +14,5 @@ internal class HttpRequestFile
     [YamlMember(Order = 6)] public BodyFile? Body { get; set; }
     [YamlMember(Order = 7)] public AuthFile? Auth { get; set; }
     [YamlMember(Order = 8)] public Dictionary<string, string>? Variables { get; set; }
+    [YamlMember(Order = 100)] public ScriptsFile? Scripts { get; set; }
 }
