@@ -40,21 +40,50 @@ public class FileOAuth2TokenStore : IOAuth2TokenStore
             if (token is null) all.Remove(key);
             else all[key] = token;
             Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-            File.WriteAllText(_path, JsonSerializer.Serialize(all, _json), new UTF8Encoding(false));
+            // Ghi ra file tạm cùng thư mục rồi thay thế: tiến trình khác (app/CLI) đọc giữa chừng không thấy file cụt.
+            string temp = _path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                File.WriteAllText(temp, JsonSerializer.Serialize(all, _json), new UTF8Encoding(false));
+                Retry(() => File.Move(temp, _path, overwrite: true));
+            }
+            finally
+            {
+                if (File.Exists(temp)) File.Delete(temp);
+            }
         }
     }
 
     private Dictionary<string, OAuth2Token> ReadAll()
     {
-        if (!File.Exists(_path)) return new();
+        string? text = null;
+        Retry(() => text = File.Exists(_path) ? File.ReadAllText(_path) : null);
+        if (text is null) return new();
         try
         {
-            return JsonSerializer.Deserialize<Dictionary<string, OAuth2Token>>(File.ReadAllText(_path)) ?? new();
+            return JsonSerializer.Deserialize<Dictionary<string, OAuth2Token>>(text) ?? new();
         }
         catch (JsonException)
         {
             // File hỏng thì coi như chưa có token; lần lấy token sau ghi đè file.
             return new();
+        }
+    }
+
+    /// <summary>Trên Windows, đọc đúng lúc file đang được thay (hoặc thay khi đang có người đọc) ném lỗi chia sẻ; thử lại vài lần.</summary>
+    private static void Retry(Action action)
+    {
+        for (int attempt = 0; ; attempt++)
+        {
+            try
+            {
+                action();
+                return;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && attempt < 20)
+            {
+                Thread.Sleep(2 + attempt * 2);
+            }
         }
     }
 }
