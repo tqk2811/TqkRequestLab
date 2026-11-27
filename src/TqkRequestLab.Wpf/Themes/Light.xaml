@@ -1,0 +1,23 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="Brush.Window" Color="#F3F4F6" />
+    <SolidColorBrush x:Key="Brush.Surface" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Brush.SurfaceAlt" Color="#F9FAFB" />
+    <SolidColorBrush x:Key="Brush.Input" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Brush.Border" Color="#D9DCE1" />
+    <SolidColorBrush x:Key="Brush.Text" Color="#1F2328" />
+    <SolidColorBrush x:Key="Brush.TextMuted" Color="#6B7280" />
+    <SolidColorBrush x:Key="Brush.Hover" Color="#EEF0F3" />
+    <SolidColorBrush x:Key="Brush.Selected" Color="#DCE7FB" />
+    <SolidColorBrush x:Key="Brush.Accent" Color="#5B4BDB" />
+    <SolidColorBrush x:Key="Brush.AccentHover" Color="#4A3BC4" />
+    <SolidColorBrush x:Key="Brush.AccentText" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Brush.Success" Color="#1E8E3E" />
+    <SolidColorBrush x:Key="Brush.Danger" Color="#D93025" />
+    <SolidColorBrush x:Key="Brush.Warning" Color="#C77700" />
+    <SolidColorBrush x:Key="Brush.Neutral" Color="#8A9099" />
+    <SolidColorBrush x:Key="Brush.Method" Color="#1E8E3E" />
+    <SolidColorBrush x:Key="Brush.TitleBar" Color="#E9EBEF" />
+    <SolidColorBrush x:Key="Brush.CaptionHover" Color="#DADDE3" />
+    <SolidColorBrush x:Key="Brush.CloseHover" Color="#C42B1C" />
+</ResourceDictionary>

@@ -1,17 +1,56 @@
+using System.Globalization;
+using System.IO;
 using System.Windows;
+using TqkRequestLab.Wpf.Diagnostics;
 using TqkRequestLab.Wpf.Helpers;
+using TqkRequestLab.Wpf.Localization;
+using TqkRequestLab.Wpf.Settings;
+using TqkRequestLab.Wpf.Settings.Models;
 
 namespace TqkRequestLab.Wpf;
 
 public partial class App : Application
 {
+    private ThemeManager? _themes;
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
         ShiftWheelScrollHelper.Register();
-        MainWindow window = new();
+
+        if (e.Args.Length >= 2 && e.Args[0] == SnapshotRenderer.Switch)
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            int exitCode = 0;
+            try
+            {
+                new SnapshotRenderer(this, e.Args[1], e.Args.Length >= 3 ? e.Args[2] : null).Run();
+            }
+            catch (Exception ex)
+            {
+                File.WriteAllText(Path.Combine(e.Args[1], "error.txt"), ex.ToString());
+                exitCode = 1;
+            }
+            Shutdown(exitCode);
+            return;
+        }
+
+        UserSettingsStore settingsStore = new();
+        UserSettings settings = settingsStore.Load();
+        _themes = new ThemeManager(this) { Theme = settings.Theme };
+        LocalizationManager.Instance.Culture = CultureInfo.GetCultureInfo(
+            LocalizationManager.SupportedLanguages.Contains(settings.Language) ? settings.Language : "en");
+
+        MainWindow window = new(settingsStore, settings, _themes);
         window.Show();
-        // Đối số đầu tiên (nếu có) là thư mục workspace cần mở.
-        if (e.Args.Length > 0) window.OpenWorkspace(e.Args[0]);
+        // Đối số đầu tiên (nếu có) là thư mục workspace cần mở; không có thì mở lại workspace gần nhất.
+        string? path = e.Args.Length > 0 ? e.Args[0] : settings.LastWorkspace;
+        if (!string.IsNullOrEmpty(path) && Directory.Exists(path)) window.OpenWorkspace(path);
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _themes?.Dispose();
+        base.OnExit(e);
     }
 }

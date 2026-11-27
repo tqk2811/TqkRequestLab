@@ -8,6 +8,7 @@ using TqkRequestLab.Core.Variables;
 using TqkRequestLab.Protocols.Http;
 using TqkRequestLab.Storage;
 using TqkRequestLab.Wpf.Interfaces;
+using TqkRequestLab.Wpf.Localization;
 
 namespace TqkRequestLab.Wpf.ViewModels;
 
@@ -17,7 +18,9 @@ namespace TqkRequestLab.Wpf.ViewModels;
 /// </summary>
 public partial class MainViewModel : ObservableObject, IDisposable
 {
-    private static readonly EnvironmentOption _noEnvironment = new("(no environment)", null);
+    private static readonly LocalizationManager _loc = LocalizationManager.Instance;
+
+    private readonly EnvironmentOption _noEnvironment = new(null);
 
     private readonly IDialogService _dialogs;
     private readonly Dispatcher _dispatcher;
@@ -26,12 +29,17 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private Workspace? _workspace;
     private WorkspaceWatcher? _watcher;
     private CancellationTokenSource? _sendCts;
+    private string? _lastRequestPath;
 
-    public MainViewModel(IDialogService dialogs, Dispatcher dispatcher)
+    public MainViewModel(IDialogService dialogs, Dispatcher dispatcher, SettingsViewModel settings)
     {
         _dialogs = dialogs;
         _dispatcher = dispatcher;
+        Settings = settings;
+        _statusMessage = _loc["Status.OpenWorkspace"];
     }
+
+    public SettingsViewModel Settings { get; }
 
     public ObservableCollection<TreeNodeViewModel> RootNodes { get; } = new();
 
@@ -42,7 +50,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private RequestEditorViewModel? _editor;
     [ObservableProperty] private ResponseViewModel? _response;
     [ObservableProperty] private string _title = "TqkRequestLab";
-    [ObservableProperty] private string _statusMessage = "Open a workspace folder to start.";
+    [ObservableProperty] private string _statusMessage;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SendCommand))]
@@ -54,7 +62,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void OpenFolder()
     {
-        string? path = _dialogs.PickFolder("Open workspace folder");
+        string? path = _dialogs.PickFolder(_loc["Dialog.OpenWorkspace"]);
         if (path is not null) OpenWorkspace(path);
     }
 
@@ -74,10 +82,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
             Editor = null;
             Response = null;
             Reload(null);
+            Settings.SetLastWorkspace(store.RootPath);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            _dialogs.ShowError($"Cannot open workspace: {ex.Message}");
+            _dialogs.ShowError(_loc.Format("Error.OpenWorkspace", ex.Message));
         }
     }
 
@@ -86,11 +95,11 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (_store is null) return;
         if (Editor is { IsDirty: true } && paths.Any(p => string.Equals(p, Editor.Node.Path, StringComparison.OrdinalIgnoreCase)))
         {
-            StatusMessage = "The open request changed on disk but has unsaved edits; save to overwrite or reload to discard.";
+            StatusMessage = _loc["Status.ConflictUnsaved"];
             return;
         }
         Reload(SelectedNode?.Path);
-        StatusMessage = $"Reloaded after {paths.Count} external change(s).";
+        StatusMessage = _loc.Format("Status.Reloaded", paths.Count);
     }
 
     [RelayCommand]
@@ -113,7 +122,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         Environments.Clear();
         Environments.Add(_noEnvironment);
-        foreach (EnvironmentSettings env in _workspace.Environments) Environments.Add(new EnvironmentOption(env.Name, env));
+        foreach (EnvironmentSettings env in _workspace.Environments) Environments.Add(new EnvironmentOption(env));
         SelectedEnvironment = (envName is null ? null : Environments.FirstOrDefault(e => e.Settings?.Name == envName))
             ?? (Environments.Count > 1 ? Environments[1] : _noEnvironment);
 
@@ -131,8 +140,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
 
         StatusMessage = _store.LoadErrors.Count == 0
-            ? $"Loaded {_workspace.EnumerateRequests().Count()} request(s)."
-            : $"Loaded with {_store.LoadErrors.Count} error(s): {_store.LoadErrors[0]}";
+            ? _loc.Format("Status.Loaded", _workspace.EnumerateRequests().Count())
+            : _loc.Format("Status.LoadedWithErrors", _store.LoadErrors.Count, _store.LoadErrors[0]);
         OnPropertyChanged(nameof(HasWorkspace));
     }
 
@@ -142,15 +151,18 @@ public partial class MainViewModel : ObservableObject, IDisposable
         {
             if (Editor?.Node == req) return;
             SaveCurrent();
+            // Nạp lại cây (vd sau thay đổi bên ngoài) chọn lại đúng file cũ thì giữ response đang xem.
+            bool sameRequest = string.Equals(_lastRequestPath, req.Path, StringComparison.OrdinalIgnoreCase);
             Editor = req.Request.Request is HttpRequestItem ? new RequestEditorViewModel(req) : null;
-            Response = null;
+            if (!sameRequest) Response = null;
+            _lastRequestPath = req.Path;
         }
     }
 
     [RelayCommand]
     private void Save()
     {
-        if (SaveCurrent()) StatusMessage = "Saved.";
+        if (SaveCurrent()) StatusMessage = _loc["Status.Saved"];
     }
 
     /// <returns>true nếu có lưu.</returns>
@@ -167,7 +179,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            _dialogs.ShowError($"Cannot save request: {ex.Message}");
+            _dialogs.ShowError(_loc.Format("Error.Save", ex.Message));
             return false;
         }
     }
@@ -186,14 +198,14 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         _sendCts = new CancellationTokenSource();
         IsSending = true;
-        StatusMessage = "Sending...";
+        StatusMessage = _loc["Status.Sending"];
         try
         {
             RequestResult result = await _http.ExecuteAsync(context, _sendCts.Token);
             Response = new ResponseViewModel(result);
             StatusMessage = result.Error ?? $"{result.StatusCode} in {Response.TimeText}";
             if (context.Variables is VariableResolver resolver && resolver.FindUnresolved(Editor.Model.Url) is { Count: > 0 } missing)
-                StatusMessage += $" (unresolved variables in URL: {string.Join(", ", missing)})";
+                StatusMessage += _loc.Format("Status.Unresolved", string.Join(", ", missing));
         }
         finally
         {
@@ -222,7 +234,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private void NewRequest()
     {
         if (_store is null || TargetFolder is not { } folder) return;
-        string? name = _dialogs.Prompt("New request", "Request name:", "New request");
+        string? name = _dialogs.Prompt(_loc["Dialog.NewRequest"], _loc["Dialog.NewRequestName"], _loc["Dialog.NewRequest"]);
         if (string.IsNullOrWhiteSpace(name)) return;
         SaveCurrent();
         WorkspaceRequest created = _store.CreateRequest(folder, new HttpRequestItem { Name = name.Trim() });
@@ -233,7 +245,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private void NewFolder()
     {
         if (_store is null || TargetFolder is not { } parent) return;
-        string? name = _dialogs.Prompt("New folder", "Folder name:", "New folder");
+        string? name = _dialogs.Prompt(_loc["Dialog.NewFolder"], _loc["Dialog.NewFolderName"], _loc["Dialog.NewFolder"]);
         if (string.IsNullOrWhiteSpace(name)) return;
         SaveCurrent();
         WorkspaceFolder created = _store.CreateFolder(parent, name.Trim());

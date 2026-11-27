@@ -2,6 +2,8 @@
 using System.Windows;
 using System.Windows.Input;
 using TqkRequestLab.Wpf.Services;
+using TqkRequestLab.Wpf.Settings;
+using TqkRequestLab.Wpf.Settings.Models;
 using TqkRequestLab.Wpf.ViewModels;
 
 namespace TqkRequestLab.Wpf;
@@ -10,11 +12,12 @@ public partial class MainWindow : Window
 {
     private readonly MainViewModel _viewModel;
 
-    public MainWindow()
+    public MainWindow(UserSettingsStore settingsStore, UserSettings settings, ThemeManager themes)
     {
         InitializeComponent();
-        _viewModel = new MainViewModel(new DialogService(this), Dispatcher);
+        _viewModel = new MainViewModel(new DialogService(this), Dispatcher, new SettingsViewModel(settingsStore, settings, themes));
         DataContext = _viewModel;
+        InitializeTitleBar();
     }
 
     public void OpenWorkspace(string path) => _viewModel.OpenWorkspace(path);

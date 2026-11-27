@@ -19,6 +19,11 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<!-- Chép chuỗi giao diện của WPF sang output để test so khớp bản dịch mà không tham chiếu project WPF. -->
+		<None Include="..\TqkRequestLab.Wpf\Resources\*.resx" Link="WpfResources\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<Using Include="Xunit" />
 	</ItemGroup>
 

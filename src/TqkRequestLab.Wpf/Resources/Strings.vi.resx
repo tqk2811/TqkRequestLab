@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="App.OpenFolder" xml:space="preserve"><value>Mở thư mục...</value></data>
+  <data name="App.NewRequest" xml:space="preserve"><value>Request mới</value></data>
+  <data name="App.NewFolder" xml:space="preserve"><value>Thư mục mới</value></data>
+  <data name="App.Reload" xml:space="preserve"><value>Nạp lại</value></data>
+  <data name="App.Save" xml:space="preserve"><value>Lưu</value></data>
+  <data name="App.Environment" xml:space="preserve"><value>Environment:</value></data>
+  <data name="App.NoEnvironment" xml:space="preserve"><value>(không dùng environment)</value></data>
+  <data name="App.Theme" xml:space="preserve"><value>Giao diện:</value></data>
+  <data name="App.Language" xml:space="preserve"><value>Ngôn ngữ:</value></data>
+  <data name="Theme.System" xml:space="preserve"><value>Theo hệ thống</value></data>
+  <data name="Theme.Light" xml:space="preserve"><value>Sáng</value></data>
+  <data name="Theme.Dark" xml:space="preserve"><value>Tối</value></data>
+  <data name="Editor.SelectRequest" xml:space="preserve"><value>Chọn một request ở cây bên trái.</value></data>
+  <data name="Editor.Unsaved" xml:space="preserve"><value>chưa lưu</value></data>
+  <data name="Editor.Send" xml:space="preserve"><value>Gửi</value></data>
+  <data name="Editor.Cancel" xml:space="preserve"><value>Huỷ</value></data>
+  <data name="Tab.Headers" xml:space="preserve"><value>Headers</value></data>
+  <data name="Tab.Body" xml:space="preserve"><value>Body</value></data>
+  <data name="Tab.Auth" xml:space="preserve"><value>Xác thực</value></data>
+  <data name="Tab.Request" xml:space="preserve"><value>Request</value></data>
+  <data name="Col.Name" xml:space="preserve"><value>Tên</value></data>
+  <data name="Col.Value" xml:space="preserve"><value>Giá trị</value></data>
+  <data name="Body.Type" xml:space="preserve"><value>Kiểu:</value></data>
+  <data name="Auth.Type" xml:space="preserve"><value>Kiểu:</value></data>
+  <data name="Auth.Username" xml:space="preserve"><value>Tài khoản</value></data>
+  <data name="Auth.Password" xml:space="preserve"><value>Mật khẩu</value></data>
+  <data name="Auth.Token" xml:space="preserve"><value>Token</value></data>
+  <data name="Auth.Key" xml:space="preserve"><value>Khoá</value></data>
+  <data name="Auth.Value" xml:space="preserve"><value>Giá trị</value></data>
+  <data name="Auth.AddTo" xml:space="preserve"><value>Đặt ở</value></data>
+  <data name="Auth.Hint" xml:space="preserve"><value>Inherit: dùng auth của folder cha gần nhất (_folder.yaml). Giá trị dùng được {{biến}}; secret để trong .secrets.local.yaml.</value></data>
+  <data name="Response.None" xml:space="preserve"><value>Chưa có response</value></data>
+  <data name="Response.Error" xml:space="preserve"><value>Lỗi</value></data>
+  <data name="Prompt.OK" xml:space="preserve"><value>OK</value></data>
+  <data name="Prompt.Cancel" xml:space="preserve"><value>Huỷ</value></data>
+  <data name="Dialog.OpenWorkspace" xml:space="preserve"><value>Mở thư mục workspace</value></data>
+  <data name="Dialog.NewRequest" xml:space="preserve"><value>Request mới</value></data>
+  <data name="Dialog.NewRequestName" xml:space="preserve"><value>Tên request:</value></data>
+  <data name="Dialog.NewFolder" xml:space="preserve"><value>Thư mục mới</value></data>
+  <data name="Dialog.NewFolderName" xml:space="preserve"><value>Tên thư mục:</value></data>
+  <data name="Status.OpenWorkspace" xml:space="preserve"><value>Mở một thư mục workspace để bắt đầu.</value></data>
+  <data name="Status.Saved" xml:space="preserve"><value>Đã lưu.</value></data>
+  <data name="Status.Sending" xml:space="preserve"><value>Đang gửi...</value></data>
+  <data name="Status.Loaded" xml:space="preserve"><value>Đã nạp {0} request.</value></data>
+  <data name="Status.LoadedWithErrors" xml:space="preserve"><value>Đã nạp, có {0} lỗi: {1}</value></data>
+  <data name="Status.Reloaded" xml:space="preserve"><value>Đã nạp lại sau {0} thay đổi bên ngoài.</value></data>
+  <data name="Status.ConflictUnsaved" xml:space="preserve"><value>Request đang mở bị đổi trên đĩa nhưng còn sửa chưa lưu; Lưu để ghi đè hoặc Nạp lại để bỏ.</value></data>
+  <data name="Status.Unresolved" xml:space="preserve"><value> (biến chưa có giá trị trong URL: {0})</value></data>
+  <data name="Error.OpenWorkspace" xml:space="preserve"><value>Không mở được workspace: {0}</value></data>
+  <data name="Error.Save" xml:space="preserve"><value>Không lưu được request: {0}</value></data>
+  <data name="Language.en" xml:space="preserve"><value>English</value></data>
+  <data name="Language.vi" xml:space="preserve"><value>Tiếng Việt</value></data>
+</root>

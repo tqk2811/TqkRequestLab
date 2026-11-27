@@ -19,7 +19,7 @@ public class ResponseViewModel
     public RequestResult Result { get; }
 
     public string StatusText => Result.Error is not null
-        ? "Error"
+        ? Localization.LocalizationManager.Instance["Response.Error"]
         : $"{Result.StatusCode} {Result.ReasonPhrase}";
 
     public bool IsSuccess => Result.IsSuccess;

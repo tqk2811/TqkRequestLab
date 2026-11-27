@@ -5,204 +5,268 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="clr-namespace:TqkRequestLab.Wpf.ViewModels"
         xmlns:b="clr-namespace:TqkRequestLab.Wpf.Behaviors"
+        xmlns:l="clr-namespace:TqkRequestLab.Wpf.Localization"
         xmlns:ae="http://icsharpcode.net/sharpdevelop/avalonedit"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:MainViewModel}"
-        Title="{Binding Title}" Height="760" Width="1280"
+        Title="{Binding Title}" Height="780" Width="1320"
+        Style="{StaticResource {x:Type Window}}"
         PreviewKeyDown="OnPreviewKeyDown" Closing="OnClosing">
     <Window.InputBindings>
         <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveCommand}" />
         <KeyBinding Key="O" Modifiers="Control" Command="{Binding OpenFolderCommand}" />
         <KeyBinding Key="F5" Command="{Binding ReloadWorkspaceCommand}" />
     </Window.InputBindings>
-    <Grid>
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="40" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+    <Grid x:Name="RootGrid">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="40" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Title bar tự vẽ: vùng trống kéo được (WindowChrome), control đặt IsHitTestVisibleInChrome -->
+        <DockPanel Grid.Row="0" Background="{DynamicResource Brush.TitleBar}" LastChildFill="False">
+            <Button x:Name="CloseButton" DockPanel.Dock="Right" Style="{StaticResource CaptionCloseButton}" Content="&#xE8BB;"
+                    Click="OnCloseClick" ToolTip="Close" />
+            <Button x:Name="MaxButton" DockPanel.Dock="Right" Style="{StaticResource CaptionButton}" Content="&#xE922;"
+                    Click="OnMaximizeClick" />
+            <Button DockPanel.Dock="Right" Style="{StaticResource CaptionButton}" Content="&#xE921;" Click="OnMinimizeClick" />
+
+            <ComboBox DockPanel.Dock="Right" Width="110" Margin="6,6,12,6" ItemsSource="{Binding Settings.Languages}"
+                      SelectedItem="{Binding Settings.SelectedLanguage}" DisplayMemberPath="Label"
+                      WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="{l:Loc App.Language}" />
+            <ComboBox DockPanel.Dock="Right" Width="125" Margin="6,6,0,6" ItemsSource="{Binding Settings.Themes}"
+                      SelectedItem="{Binding Settings.SelectedTheme}" DisplayMemberPath="Label"
+                      WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="{l:Loc App.Theme}" />
+            <ComboBox DockPanel.Dock="Right" Width="170" Margin="6,6,0,6" ItemsSource="{Binding Environments}" SelectedItem="{Binding SelectedEnvironment}"
+                      DisplayMemberPath="DisplayName" IsEnabled="{Binding HasWorkspace}"
+                      WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="{l:Loc App.Environment}" />
+            <TextBlock DockPanel.Dock="Right" Text="{l:Loc App.Environment}" VerticalAlignment="Center" Foreground="{DynamicResource Brush.TextMuted}" />
+
+            <Border DockPanel.Dock="Left" Width="22" Height="22" CornerRadius="6" Margin="12,0,10,0" Background="{DynamicResource Brush.Accent}">
+                <TextBlock Text="R" Foreground="{DynamicResource Brush.AccentText}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <TextBlock DockPanel.Dock="Left" Text="{Binding Title}" VerticalAlignment="Center" FontWeight="SemiBold"
+                       TextTrimming="CharacterEllipsis" MaxWidth="420" />
+        </DockPanel>
+
+    <Grid Grid.Row="1" Margin="8,0,8,8">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- Thanh trên -->
-        <Border Grid.Row="0" Padding="6" BorderBrush="#DDD" BorderThickness="0,0,0,1">
-            <DockPanel LastChildFill="False">
-                <Button DockPanel.Dock="Left" Content="Open folder..." Padding="10,3" Command="{Binding OpenFolderCommand}" ToolTip="Ctrl+O" />
-                <Button DockPanel.Dock="Left" Content="New request" Padding="10,3" Margin="6,0,0,0" Command="{Binding NewRequestCommand}" IsEnabled="{Binding HasWorkspace}" />
-                <Button DockPanel.Dock="Left" Content="New folder" Padding="10,3" Margin="6,0,0,0" Command="{Binding NewFolderCommand}" IsEnabled="{Binding HasWorkspace}" />
-                <Button DockPanel.Dock="Left" Content="Reload" Padding="10,3" Margin="6,0,0,0" Command="{Binding ReloadWorkspaceCommand}" IsEnabled="{Binding HasWorkspace}" ToolTip="F5" />
-                <Button DockPanel.Dock="Right" Content="Save" Padding="10,3" Margin="6,0,0,0" Command="{Binding SaveCommand}" ToolTip="Ctrl+S" />
-                <ComboBox DockPanel.Dock="Right" Width="200" ItemsSource="{Binding Environments}" SelectedItem="{Binding SelectedEnvironment}"
-                          DisplayMemberPath="DisplayName" IsEnabled="{Binding HasWorkspace}" />
-                <TextBlock DockPanel.Dock="Right" Text="Environment:" VerticalAlignment="Center" Margin="0,0,6,0" />
-            </DockPanel>
-        </Border>
+        <!-- Thanh công cụ -->
+        <DockPanel Grid.Row="0" LastChildFill="False" Margin="0,4,0,8">
+            <Button DockPanel.Dock="Left" Content="{l:Loc App.OpenFolder}" Command="{Binding OpenFolderCommand}" ToolTip="Ctrl+O" />
+            <Button DockPanel.Dock="Left" Content="{l:Loc App.NewRequest}" Margin="6,0,0,0" Command="{Binding NewRequestCommand}" IsEnabled="{Binding HasWorkspace}" />
+            <Button DockPanel.Dock="Left" Content="{l:Loc App.NewFolder}" Margin="6,0,0,0" Command="{Binding NewFolderCommand}" IsEnabled="{Binding HasWorkspace}" />
+            <Button DockPanel.Dock="Left" Content="{l:Loc App.Reload}" Margin="6,0,0,0" Command="{Binding ReloadWorkspaceCommand}" IsEnabled="{Binding HasWorkspace}" ToolTip="F5" />
+            <Button DockPanel.Dock="Right" Content="{l:Loc App.Save}" Command="{Binding SaveCommand}" ToolTip="Ctrl+S" />
+        </DockPanel>
 
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="260" MinWidth="150" />
-                <ColumnDefinition Width="5" />
-                <ColumnDefinition Width="*" MinWidth="300" />
-                <ColumnDefinition Width="5" />
-                <ColumnDefinition Width="*" MinWidth="250" />
+                <ColumnDefinition Width="8" />
+                <ColumnDefinition Width="*" MinWidth="320" />
+                <ColumnDefinition Width="8" />
+                <ColumnDefinition Width="*" MinWidth="260" />
             </Grid.ColumnDefinitions>
 
             <!-- Trái: cây workspace -->
-            <TreeView Grid.Column="0" ItemsSource="{Binding RootNodes}" SelectedItemChanged="OnTreeSelectedItemChanged" BorderThickness="0">
-                <TreeView.ItemContainerStyle>
-                    <Style TargetType="TreeViewItem">
-                        <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
-                        <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
-                    </Style>
-                </TreeView.ItemContainerStyle>
-                <TreeView.Resources>
-                    <HierarchicalDataTemplate DataType="{x:Type vm:FolderNodeViewModel}" ItemsSource="{Binding Children}">
-                        <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" />
-                    </HierarchicalDataTemplate>
-                    <DataTemplate DataType="{x:Type vm:RequestNodeViewModel}">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{Binding Method}" Width="52" Foreground="#2E7D32" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding DisplayName}" />
-                        </StackPanel>
-                    </DataTemplate>
-                </TreeView.Resources>
-            </TreeView>
-            <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="#EEE" />
+            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="6">
+                <TreeView ItemsSource="{Binding RootNodes}" SelectedItemChanged="OnTreeSelectedItemChanged"
+                          ItemContainerStyle="{StaticResource WorkspaceTreeItem}">
+                    <TreeView.Resources>
+                        <HierarchicalDataTemplate DataType="{x:Type vm:FolderNodeViewModel}" ItemsSource="{Binding Children}">
+                            <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" />
+                        </HierarchicalDataTemplate>
+                        <DataTemplate DataType="{x:Type vm:RequestNodeViewModel}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding Method}" Width="50" Foreground="{DynamicResource Brush.Method}" FontSize="10.5"
+                                           FontWeight="Bold" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding DisplayName}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </TreeView.Resources>
+                </TreeView>
+            </Border>
+            <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" />
 
             <!-- Giữa: editor request -->
-            <TextBlock Grid.Column="2" Text="Select a request on the left." Foreground="Gray"
-                       HorizontalAlignment="Center" VerticalAlignment="Center">
-                <TextBlock.Style>
-                    <Style TargetType="TextBlock">
-                        <Setter Property="Visibility" Value="Collapsed" />
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding Editor}" Value="{x:Null}">
-                                <Setter Property="Visibility" Value="Visible" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </TextBlock.Style>
-            </TextBlock>
-            <Grid Grid.Column="2" Margin="6" DataContext="{Binding Editor}">
-                <Grid.Style>
-                    <Style TargetType="Grid">
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding}" Value="{x:Null}">
+            <Border Grid.Column="2" Style="{StaticResource Card}">
+                <Grid>
+                    <TextBlock Text="{l:Loc Editor.SelectRequest}" Foreground="{DynamicResource Brush.TextMuted}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
                                 <Setter Property="Visibility" Value="Collapsed" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Grid.Style>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-                <DockPanel Grid.Row="0" Margin="0,0,0,6">
-                    <TextBlock DockPanel.Dock="Right" Text="unsaved" Foreground="DarkOrange" VerticalAlignment="Center" Margin="6,0,0,0"
-                               Visibility="{Binding IsDirty, Converter={StaticResource BoolToVisibility}}" />
-                    <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" FontSize="14" FontWeight="SemiBold" BorderThickness="0,0,0,1" />
-                </DockPanel>
-                <DockPanel Grid.Row="1" Margin="0,0,0,6">
-                    <ComboBox DockPanel.Dock="Left" Width="95" IsEditable="True" ItemsSource="{x:Static vm:RequestEditorViewModel.Methods}"
-                              Text="{Binding Method, UpdateSourceTrigger=PropertyChanged}" />
-                    <Button DockPanel.Dock="Right" Content="Cancel" Padding="10,3" Margin="6,0,0,0"
-                            Command="{Binding DataContext.CancelSendCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                            Visibility="{Binding DataContext.IsSending, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}" />
-                    <Button DockPanel.Dock="Right" Content="Send" Padding="14,3" Margin="6,0,0,0" ToolTip="Ctrl+Enter"
-                            Command="{Binding DataContext.SendCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
-                    <TextBox Text="{Binding Url, UpdateSourceTrigger=PropertyChanged}" Margin="6,0,0,0" VerticalContentAlignment="Center" FontFamily="Consolas" />
-                </DockPanel>
-                <TabControl Grid.Row="2">
-                    <TabItem Header="Headers">
-                        <DataGrid ItemsSource="{Binding Headers}" AutoGenerateColumns="False" CanUserAddRows="True" CanUserDeleteRows="True"
-                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="Name" Width="*" Binding="{Binding Key, UpdateSourceTrigger=PropertyChanged}" />
-                                <DataGridTextColumn Header="Value" Width="2*" Binding="{Binding Value, UpdateSourceTrigger=PropertyChanged}" />
-                            </DataGrid.Columns>
-                        </DataGrid>
-                    </TabItem>
-                    <TabItem Header="Body">
-                        <DockPanel>
-                            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,4">
-                                <TextBlock Text="Type:" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                <ComboBox Width="140" ItemsSource="{x:Static vm:RequestEditorViewModel.BodyTypes}" SelectedItem="{Binding BodyType}" />
-                            </StackPanel>
-                            <ae:TextEditor FontFamily="Consolas" FontSize="13" ShowLineNumbers="True" SyntaxHighlighting="JavaScript"
-                                           HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
-                                           b:AvalonEditBinding.Text="{Binding BodyText}" />
-                        </DockPanel>
-                    </TabItem>
-                    <TabItem Header="Auth">
-                        <StackPanel Margin="6">
-                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                <TextBlock Text="Type:" Width="70" VerticalAlignment="Center" />
-                                <ComboBox Width="160" ItemsSource="{x:Static vm:RequestEditorViewModel.AuthTypes}" SelectedItem="{Binding AuthType}" />
-                            </StackPanel>
-                            <StackPanel Visibility="{Binding IsBasic, Converter={StaticResource BoolToVisibility}}">
-                                <DockPanel Margin="0,0,0,4"><TextBlock Text="Username" Width="70" /><TextBox Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}" /></DockPanel>
-                                <DockPanel><TextBlock Text="Password" Width="70" /><TextBox Text="{Binding Password, UpdateSourceTrigger=PropertyChanged}" /></DockPanel>
-                            </StackPanel>
-                            <DockPanel Visibility="{Binding IsBearer, Converter={StaticResource BoolToVisibility}}">
-                                <TextBlock Text="Token" Width="70" /><TextBox Text="{Binding Token, UpdateSourceTrigger=PropertyChanged}" />
-                            </DockPanel>
-                            <StackPanel Visibility="{Binding IsApiKey, Converter={StaticResource BoolToVisibility}}">
-                                <DockPanel Margin="0,0,0,4"><TextBlock Text="Key" Width="70" /><TextBox Text="{Binding ApiKeyName, UpdateSourceTrigger=PropertyChanged}" /></DockPanel>
-                                <DockPanel Margin="0,0,0,4"><TextBlock Text="Value" Width="70" /><TextBox Text="{Binding ApiKeyValue, UpdateSourceTrigger=PropertyChanged}" /></DockPanel>
-                                <DockPanel><TextBlock Text="Add to" Width="70" /><ComboBox Width="120" HorizontalAlignment="Left" ItemsSource="{x:Static vm:RequestEditorViewModel.ApiKeyLocations}" SelectedItem="{Binding ApiKeyIn}" /></DockPanel>
-                            </StackPanel>
-                            <TextBlock Margin="0,12,0,0" Foreground="Gray" TextWrapping="Wrap"
-                                       Text="Inherit: use the auth of the nearest parent folder (_folder.yaml). Values may use {{variables}}; put secrets in .secrets.local.yaml." />
-                        </StackPanel>
-                    </TabItem>
-                </TabControl>
-            </Grid>
-            <GridSplitter Grid.Column="3" HorizontalAlignment="Stretch" Background="#EEE" />
-
-            <!-- Phải: response -->
-            <Grid Grid.Column="4" Margin="6" DataContext="{Binding Response}">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,4,0,8">
-                    <Border CornerRadius="3" Padding="8,2">
-                        <Border.Style>
-                            <Style TargetType="Border">
-                                <Setter Property="Background" Value="#9E9E9E" />
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsSuccess}" Value="True"><Setter Property="Background" Value="#2E7D32" /></DataTrigger>
-                                    <DataTrigger Binding="{Binding IsError}" Value="True"><Setter Property="Background" Value="#C62828" /></DataTrigger>
+                                    <DataTrigger Binding="{Binding Editor}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
                                 </Style.Triggers>
                             </Style>
-                        </Border.Style>
-                        <TextBlock Text="{Binding StatusText, FallbackValue='No response'}" Foreground="White" FontWeight="SemiBold" />
-                    </Border>
-                    <TextBlock Text="{Binding TimeText}" Margin="12,0,0,0" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding SizeText}" Margin="12,0,0,0" VerticalAlignment="Center" />
-                </StackPanel>
-                <TabControl Grid.Row="1">
-                    <TabItem Header="Body">
-                        <ae:TextEditor FontFamily="Consolas" FontSize="13" IsReadOnly="True" ShowLineNumbers="True" SyntaxHighlighting="JavaScript"
-                                       HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
-                                       b:AvalonEditBinding.Text="{Binding BodyText, Mode=OneWay, FallbackValue=''}" />
-                    </TabItem>
-                    <TabItem Header="Headers">
-                        <DataGrid ItemsSource="{Binding Headers}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" GridLinesVisibility="Horizontal">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="Name" Width="*" Binding="{Binding Name}" />
-                                <DataGridTextColumn Header="Value" Width="2*" Binding="{Binding Value}" />
-                            </DataGrid.Columns>
-                        </DataGrid>
-                    </TabItem>
-                    <TabItem Header="Request">
-                        <TextBox Text="{Binding RequestLine, Mode=OneWay}" IsReadOnly="True" FontFamily="Consolas" TextWrapping="Wrap" BorderThickness="0" />
-                    </TabItem>
-                </TabControl>
-            </Grid>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <Grid DataContext="{Binding Editor}">
+                        <Grid.Style>
+                            <Style TargetType="Grid">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding}" Value="{x:Null}">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Grid.Style>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <DockPanel Grid.Row="0" Margin="0,0,0,8">
+                            <Border DockPanel.Dock="Right" CornerRadius="4" Padding="6,1" Margin="6,0,0,0" VerticalAlignment="Center"
+                                    Background="{DynamicResource Brush.Warning}"
+                                    Visibility="{Binding IsDirty, Converter={StaticResource BoolToVisibility}}">
+                                <TextBlock Text="{l:Loc Editor.Unsaved}" Foreground="White" FontSize="11" />
+                            </Border>
+                            <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" FontSize="15" FontWeight="SemiBold"
+                                     BorderThickness="0" Background="Transparent" Padding="0,4" />
+                        </DockPanel>
+                        <DockPanel Grid.Row="1" Margin="0,0,0,8">
+                            <ComboBox DockPanel.Dock="Left" Width="100" IsEditable="True" ItemsSource="{x:Static vm:RequestEditorViewModel.Methods}"
+                                      Text="{Binding Method, UpdateSourceTrigger=PropertyChanged}" />
+                            <Button DockPanel.Dock="Right" Content="{l:Loc Editor.Cancel}" Margin="6,0,0,0"
+                                    Command="{Binding DataContext.CancelSendCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    Visibility="{Binding DataContext.IsSending, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}" />
+                            <Button DockPanel.Dock="Right" Content="{l:Loc Editor.Send}" Margin="6,0,0,0" Padding="18,5" ToolTip="Ctrl+Enter"
+                                    Style="{StaticResource AccentButton}"
+                                    Command="{Binding DataContext.SendCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+                            <TextBox Text="{Binding Url, UpdateSourceTrigger=PropertyChanged}" Margin="6,0,0,0" FontFamily="Cascadia Mono, Consolas" />
+                        </DockPanel>
+                        <TabControl Grid.Row="2">
+                            <TabItem Header="{l:Loc Tab.Headers}">
+                                <DataGrid ItemsSource="{Binding Headers}" AutoGenerateColumns="False" CanUserAddRows="True" CanUserDeleteRows="True">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Width="*" Binding="{Binding Key, UpdateSourceTrigger=PropertyChanged}"
+                                                            EditingElementStyle="{StaticResource GridEditingTextBox}">
+                                            <DataGridTextColumn.Header><TextBlock Text="{l:Loc Col.Name}" /></DataGridTextColumn.Header>
+                                        </DataGridTextColumn>
+                                        <DataGridTextColumn Width="2*" Binding="{Binding Value, UpdateSourceTrigger=PropertyChanged}"
+                                                            EditingElementStyle="{StaticResource GridEditingTextBox}">
+                                            <DataGridTextColumn.Header><TextBlock Text="{l:Loc Col.Value}" /></DataGridTextColumn.Header>
+                                        </DataGridTextColumn>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </TabItem>
+                            <TabItem Header="{l:Loc Tab.Body}">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,6">
+                                        <TextBlock Text="{l:Loc Body.Type}" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource Brush.TextMuted}" />
+                                        <ComboBox Width="150" ItemsSource="{x:Static vm:RequestEditorViewModel.BodyTypes}" SelectedItem="{Binding BodyType}" />
+                                    </StackPanel>
+                                    <Border BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" CornerRadius="6">
+                                        <ae:TextEditor ShowLineNumbers="True" SyntaxHighlighting="JavaScript"
+                                                       HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                                                       b:AvalonEditBinding.Text="{Binding BodyText}" />
+                                    </Border>
+                                </DockPanel>
+                            </TabItem>
+                            <TabItem Header="{l:Loc Tab.Auth}">
+                                <StackPanel Margin="2">
+                                    <DockPanel Margin="0,0,0,8">
+                                        <TextBlock Text="{l:Loc Auth.Type}" Width="90" VerticalAlignment="Center" />
+                                        <ComboBox Width="170" HorizontalAlignment="Left" ItemsSource="{x:Static vm:RequestEditorViewModel.AuthTypes}" SelectedItem="{Binding AuthType}" />
+                                    </DockPanel>
+                                    <StackPanel Visibility="{Binding IsBasic, Converter={StaticResource BoolToVisibility}}">
+                                        <DockPanel Margin="0,0,0,6"><TextBlock Text="{l:Loc Auth.Username}" Width="90" VerticalAlignment="Center" /><TextBox Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}" /></DockPanel>
+                                        <DockPanel><TextBlock Text="{l:Loc Auth.Password}" Width="90" VerticalAlignment="Center" /><TextBox Text="{Binding Password, UpdateSourceTrigger=PropertyChanged}" /></DockPanel>
+                                    </StackPanel>
+                                    <DockPanel Visibility="{Binding IsBearer, Converter={StaticResource BoolToVisibility}}">
+                                        <TextBlock Text="{l:Loc Auth.Token}" Width="90" VerticalAlignment="Center" /><TextBox Text="{Binding Token, UpdateSourceTrigger=PropertyChanged}" />
+                                    </DockPanel>
+                                    <StackPanel Visibility="{Binding IsApiKey, Converter={StaticResource BoolToVisibility}}">
+                                        <DockPanel Margin="0,0,0,6"><TextBlock Text="{l:Loc Auth.Key}" Width="90" VerticalAlignment="Center" /><TextBox Text="{Binding ApiKeyName, UpdateSourceTrigger=PropertyChanged}" /></DockPanel>
+                                        <DockPanel Margin="0,0,0,6"><TextBlock Text="{l:Loc Auth.Value}" Width="90" VerticalAlignment="Center" /><TextBox Text="{Binding ApiKeyValue, UpdateSourceTrigger=PropertyChanged}" /></DockPanel>
+                                        <DockPanel><TextBlock Text="{l:Loc Auth.AddTo}" Width="90" VerticalAlignment="Center" /><ComboBox Width="130" HorizontalAlignment="Left" ItemsSource="{x:Static vm:RequestEditorViewModel.ApiKeyLocations}" SelectedItem="{Binding ApiKeyIn}" /></DockPanel>
+                                    </StackPanel>
+                                    <TextBlock Margin="0,14,0,0" Foreground="{DynamicResource Brush.TextMuted}" TextWrapping="Wrap" Text="{l:Loc Auth.Hint}" />
+                                </StackPanel>
+                            </TabItem>
+                        </TabControl>
+                    </Grid>
+                </Grid>
+            </Border>
+            <GridSplitter Grid.Column="3" HorizontalAlignment="Stretch" />
+
+            <!-- Phải: response -->
+            <Border Grid.Column="4" Style="{StaticResource Card}">
+                <Grid DataContext="{Binding Response}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,2,0,10">
+                        <Border CornerRadius="5" Padding="9,3">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="{DynamicResource Brush.Neutral}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsSuccess}" Value="True"><Setter Property="Background" Value="{DynamicResource Brush.Success}" /></DataTrigger>
+                                        <DataTrigger Binding="{Binding IsError}" Value="True"><Setter Property="Background" Value="{DynamicResource Brush.Danger}" /></DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <TextBlock Foreground="White" FontWeight="SemiBold">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Text" Value="{Binding StatusText}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding}" Value="{x:Null}">
+                                                <Setter Property="Text" Value="{l:Loc Response.None}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Border>
+                        <TextBlock Text="{Binding TimeText}" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Brush.TextMuted}" />
+                        <TextBlock Text="{Binding SizeText}" Margin="12,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Brush.TextMuted}" />
+                    </StackPanel>
+                    <TabControl Grid.Row="1">
+                        <TabItem Header="{l:Loc Tab.Body}">
+                            <Border BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" CornerRadius="6">
+                                <ae:TextEditor IsReadOnly="True" ShowLineNumbers="True" SyntaxHighlighting="JavaScript"
+                                               HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                                               b:AvalonEditBinding.Text="{Binding BodyText, Mode=OneWay, FallbackValue=''}" />
+                            </Border>
+                        </TabItem>
+                        <TabItem Header="{l:Loc Tab.Headers}">
+                            <DataGrid ItemsSource="{Binding Headers}" AutoGenerateColumns="False" IsReadOnly="True">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Width="*" Binding="{Binding Name}">
+                                        <DataGridTextColumn.Header><TextBlock Text="{l:Loc Col.Name}" /></DataGridTextColumn.Header>
+                                    </DataGridTextColumn>
+                                    <DataGridTextColumn Width="2*" Binding="{Binding Value}">
+                                        <DataGridTextColumn.Header><TextBlock Text="{l:Loc Col.Value}" /></DataGridTextColumn.Header>
+                                    </DataGridTextColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </TabItem>
+                        <TabItem Header="{l:Loc Tab.Request}">
+                            <TextBox Text="{Binding RequestLine, Mode=OneWay}" IsReadOnly="True" FontFamily="Cascadia Mono, Consolas" TextWrapping="Wrap"
+                                     VerticalContentAlignment="Top" />
+                        </TabItem>
+                    </TabControl>
+                </Grid>
+            </Border>
         </Grid>
 
-        <Border Grid.Row="2" Padding="6,3" BorderBrush="#DDD" BorderThickness="0,1,0,0">
-            <TextBlock Text="{Binding StatusMessage}" TextTrimming="CharacterEllipsis" />
-        </Border>
+        <TextBlock Grid.Row="2" Margin="2,8,2,0" Text="{Binding StatusMessage}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Brush.TextMuted}" />
+    </Grid>
     </Grid>
 </Window>
