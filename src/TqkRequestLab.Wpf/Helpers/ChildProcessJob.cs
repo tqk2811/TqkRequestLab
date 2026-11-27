@@ -17,6 +17,7 @@ internal static class ChildProcessJob
     private const uint JOB_OBJECT_LIMIT_BREAKAWAY_OK = 0x0800;
     private const uint CREATE_BREAKAWAY_FROM_JOB = 0x01000000;
     private const uint CREATE_UNICODE_ENVIRONMENT = 0x00000400;
+    private const int ERROR_ACCESS_DENIED = 5;
 
     private static IntPtr _job;
 
@@ -55,12 +56,24 @@ internal static class ChildProcessJob
     /// <exception cref="Win32Exception">Không khởi động được.</exception>
     public static void StartOutsideJob(string commandLine)
     {
+        bool breakaway = _job != IntPtr.Zero;
+        int error = TryCreate(commandLine, breakaway);
+        // App nằm trong job ngoài (trình chạy test, dịch vụ, IDE...) không cho breakaway thì CreateProcess báo
+        // ERROR_ACCESS_DENIED: chạy lại không cờ breakaway (tiến trình con nằm trong job, chấp nhận bị đóng theo app).
+        if (error == ERROR_ACCESS_DENIED && breakaway) error = TryCreate(commandLine, false);
+        if (error != 0) throw new Win32Exception(error);
+    }
+
+    /// <returns>0 nếu thành công, không thì mã lỗi Win32.</returns>
+    private static int TryCreate(string commandLine, bool breakaway)
+    {
         STARTUPINFO si = new() { cb = Marshal.SizeOf<STARTUPINFO>() };
-        uint flags = CREATE_UNICODE_ENVIRONMENT | (_job != IntPtr.Zero ? CREATE_BREAKAWAY_FROM_JOB : 0);
+        uint flags = CREATE_UNICODE_ENVIRONMENT | (breakaway ? CREATE_BREAKAWAY_FROM_JOB : 0);
         if (!CreateProcess(null, new System.Text.StringBuilder(commandLine), IntPtr.Zero, IntPtr.Zero, false, flags, IntPtr.Zero, null, ref si, out PROCESS_INFORMATION pi))
-            throw new Win32Exception(Marshal.GetLastWin32Error());
+            return Marshal.GetLastWin32Error();
         CloseHandle(pi.hThread);
         CloseHandle(pi.hProcess);
+        return 0;
     }
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]

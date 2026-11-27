@@ -14,6 +14,14 @@ public class ShellBrowserLauncher : IBrowserLauncher
         string url = uri.AbsoluteUri;
         if (url.Contains('"')) throw new ArgumentException("URL must not contain quotes.", nameof(uri));
         string explorer = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
-        ChildProcessJob.StartOutsideJob($"\"{explorer}\" \"{url}\"");
+        try
+        {
+            ChildProcessJob.StartOutsideJob($"\"{explorer}\" \"{url}\"");
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            // Không tạo được tiến trình explorer (chính sách, môi trường lạ): để shell tự mở URL.
+            using System.Diagnostics.Process? _ = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+        }
     }
 }
