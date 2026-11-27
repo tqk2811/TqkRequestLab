@@ -21,6 +21,23 @@ Cần cập nhật `order` (chèn giữa nhờ bước 10) và đổi tên file 
 ## [Vừa] Tab Params cho query string, body multipart/form-data và file
 
 Editor mới có URL thô, body text/json/xml/form-urlencoded.
+Importer (cURL `-F`, Postman `formdata`/`file`, Insomnia/HAR/OpenAPI multipart) hiện bỏ qua body loại này kèm lưu ý; làm xong thì nối vào các importer/exporter.
+
+## [Vừa] Import: OAuth2, script và template tag chưa chuyển được
+
+OpenAPI `oauth2`/`openIdConnect` và auth OAuth2 của Postman/Insomnia đang thay bằng Bearer `{{token}}` hoặc kế thừa, kèm lưu ý. Script pre-request/test của Postman và template tag `{% ... %}` của Insomnia giữ nguyên văn bản hoặc bỏ. Làm cùng bước 5 (OAuth2, Jint).
+
+## [Vừa] Export: environment và biến folder ở định dạng không có chỗ chứa
+
+Postman collection, `.http`, HAR, cURL không xuất environment (Postman cần file environment riêng; `.http` cần `http-client.env.json` hoặc settings của REST Client). Biến của folder con mất khi xuất ra định dạng phẳng (HAR, `.http`, cURL); `.http` chỉ giữ biến folder gốc dạng `@name = value`.
+
+## [Thấp] Import: xem trước, chọn định dạng và folder đích
+
+Hiện nút Nhập tự đoán định dạng theo nội dung và ghi thẳng vào folder đang chọn (cURL ghi thẳng request, định dạng khác tạo folder mới theo tên collection). Cần hộp thoại xem trước cây sẽ tạo, cho chọn định dạng khi đoán sai và chọn folder đích. Nhập/Xuất đang là nút trên thanh công cụ, chưa có menu.
+
+## [Thấp] OpenAPI: tham số không bắt buộc
+
+Chỉ query/header bắt buộc được điền sẵn; tham số tuỳ chọn bỏ qua vì header/query chưa có cờ tắt tạm (xem mục header bật/tắt).
 
 ## [Vừa] Lưu lịch sử response và cookie jar vào `.trl/`
 

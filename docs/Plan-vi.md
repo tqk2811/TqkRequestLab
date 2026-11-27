@@ -106,7 +106,7 @@ Xác thực: None, Basic, Bearer, API key, OAuth2 (client credentials, authoriza
 
 | Định dạng | Import | Export | Thư viện |
 |---|---|---|---|
-| OpenAPI 2 / 3.0 / 3.1 | Có | Sau | `Microsoft.OpenApi.Readers` |
+| OpenAPI 2 / 3.0 / 3.1 | Có | Sau | `Microsoft.OpenApi` + `Microsoft.OpenApi.YamlReader` 3.x |
 | Postman Collection v2.1 | Có | Có | JSON |
 | Insomnia v4 (JSON) / v5 (YAML) | Có | Có | JSON / YamlDotNet |
 | HAR | Có | Có | JSON |
