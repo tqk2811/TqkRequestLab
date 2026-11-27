@@ -99,4 +99,24 @@ public class GrpcMcpCodecTests
         Assert.Equal(McpTransportType.Http, back.Transport);
         Assert.Equal("Bearer x", back.Headers["Authorization"]);
     }
+
+    [Fact]
+    public void GrpcAndMcpFolders_DoNotInheritHeadersOrAuthFromRequestsRoot()
+    {
+        using TempDirectory dir = new();
+        dir.Write("workspace.yaml", "name: W\n");
+        dir.Write("requests/_folder.yaml", "headers:\n  X-Api-Key: root-secret\nauth:\n  type: bearer\n  token: root-token\n");
+        dir.Write("requests/a.req.yaml", "kind: http\nname: A\nurl: http://x\n");
+        dir.Write("grpc/g.grpc.yaml", "kind: grpc\nname: G\nurl: http://x\n");
+        dir.Write("mcp/m.mcp.yaml", "kind: mcp\nname: M\ntransport: http\nurl: http://x\n");
+        Workspace ws = new WorkspaceStore(dir.Path).Load();
+        Core.Variables.RequestContextBuilder builder = new(ws);
+
+        WorkspaceRequest http = ws.Requests.Requests.Single();
+        Assert.Equal("root-secret", ((HttpRequestItem)builder.Build(http.Request, http.Parent, null).Request).Headers["X-Api-Key"]);
+        WorkspaceRequest grpc = ws.Requests.Folders.Single(f => f.DisplayName == "grpc").Requests.Single();
+        Assert.False(((GrpcRequestItem)builder.Build(grpc.Request, grpc.Parent, null).Request).Metadata.ContainsKey("X-Api-Key"));
+        WorkspaceRequest mcp = ws.Requests.Folders.Single(f => f.DisplayName == "mcp").Requests.Single();
+        Assert.Empty(((McpRequestItem)builder.Build(mcp.Request, mcp.Parent, null).Request).Headers);
+    }
 }

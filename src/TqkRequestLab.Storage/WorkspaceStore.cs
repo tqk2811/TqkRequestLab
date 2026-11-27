@@ -173,6 +173,7 @@ public class WorkspaceStore
         {
             if (!Directory.Exists(extra)) continue;
             WorkspaceFolder folder = LoadFolder(extra, root);
+            folder.InheritsHeadersAndAuth = false;
             if (string.IsNullOrWhiteSpace(folder.Settings.Name)) folder.Settings.Name = Path.GetFileName(extra);
             root.Folders.Add(folder);
         }
@@ -200,6 +201,7 @@ public class WorkspaceStore
             DirectoryPath = directory,
             Parent = workspace.Requests,
             Settings = new FolderSettings { Name = Path.GetFileName(directory) },
+            InheritsHeadersAndAuth = false,
         };
         workspace.Requests.Folders.Add(folder);
         return folder;

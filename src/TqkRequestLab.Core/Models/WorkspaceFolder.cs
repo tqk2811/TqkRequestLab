@@ -14,6 +14,12 @@ public class WorkspaceFolder
 
     public List<WorkspaceRequest> Requests { get; } = new();
 
+    /// <summary>
+    /// false với folder chỉ treo vào cây để hiện chung (vd <c>grpc/</c>, <c>mcp/</c> nằm ngoài <c>requests/</c>):
+    /// header/auth của các folder phía trên KHÔNG được kế thừa xuống, tránh gửi credential của API chính tới server khác.
+    /// </summary>
+    public bool InheritsHeadersAndAuth { get; set; } = true;
+
     public string DisplayName => string.IsNullOrWhiteSpace(Settings.Name)
         ? Path.GetFileName(DirectoryPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar))
         : Settings.Name;

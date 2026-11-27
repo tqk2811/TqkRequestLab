@@ -29,7 +29,8 @@ public class RequestContextBuilder
     public RequestExecutionContext Build(RequestItem request, WorkspaceFolder folder, EnvironmentSettings? environment, bool includeSecrets = true)
     {
         RequestItem effective = request.Clone();
-        IReadOnlyList<WorkspaceFolder> chain = folder.GetAncestorsFromRoot();
+        IReadOnlyList<WorkspaceFolder> fullChain = folder.GetAncestorsFromRoot();
+        IReadOnlyList<WorkspaceFolder> chain = HeaderChain(fullChain);
 
         if (effective is HttpRequestItem http)
         {
@@ -56,7 +57,7 @@ public class RequestContextBuilder
             ws.Auth = ResolveAuth(chain, ws.Auth);
         }
 
-        return new RequestExecutionContext(effective, CreateResolver(request, chain, environment, includeSecrets)) { WorkspaceRoot = _workspace.RootPath };
+        return new RequestExecutionContext(effective, CreateResolver(request, fullChain, environment, includeSecrets)) { WorkspaceRoot = _workspace.RootPath };
     }
 
     public VariableResolver CreateResolver(RequestItem? request, IReadOnlyList<WorkspaceFolder> chainFromRoot, EnvironmentSettings? environment,
@@ -72,6 +73,14 @@ public class RequestContextBuilder
             scopes.Add(envSecrets);
         scopes.Add(_workspace.Secrets.Variables);
         return new VariableResolver(scopes);
+    }
+
+    /// <summary>Bỏ các folder phía trên folder gần nhất có <see cref="WorkspaceFolder.InheritsHeadersAndAuth"/> = false.</summary>
+    private static IReadOnlyList<WorkspaceFolder> HeaderChain(IReadOnlyList<WorkspaceFolder> chain)
+    {
+        for (int i = chain.Count - 1; i > 0; i--)
+            if (!chain[i].InheritsHeadersAndAuth) return chain.Skip(i).ToList();
+        return chain;
     }
 
     private static Dictionary<string, string> MergeHeaders(IReadOnlyList<WorkspaceFolder> chain, Dictionary<string, string> requestHeaders)
