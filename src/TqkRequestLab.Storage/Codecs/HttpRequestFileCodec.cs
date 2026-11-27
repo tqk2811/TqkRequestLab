@@ -18,6 +18,8 @@ public class HttpRequestFileCodec : IRequestFileCodec
 
     public string Kind => HttpRequestItem.KindName;
 
+    public string FileSuffix => WorkspaceLayout.RequestFileSuffix;
+
     public RequestItem Read(string path)
     {
         HttpRequestFile file = _yaml.Read<HttpRequestFile>(path) ?? new HttpRequestFile();

@@ -134,7 +134,7 @@ public class WorkspaceStoreTests
         using TempDirectory dir = new();
         dir.Write("requests/ok.req.yaml", "kind: http\nname: OK\n");
         dir.Write("requests/bad.req.yaml", "kind: http\nname: [unclosed\n");
-        dir.Write("requests/grpc.req.yaml", "kind: grpc\nname: G\n");
+        dir.Write("requests/ws.req.yaml", "kind: websocket\nname: W\n");
         WorkspaceStore store = new(dir.Path);
 
         Workspace ws = store.Load();

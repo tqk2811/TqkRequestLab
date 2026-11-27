@@ -17,19 +17,21 @@ public class WorkspaceStore
 
     private readonly Dictionary<string, IRequestFileCodec> _codecs;
     private readonly List<string> _loadErrors = new();
+    private readonly List<string> _suffixes;
 
     public WorkspaceStore(string rootPath)
         : this(rootPath, new YamlFileAccess(), null)
     {
     }
 
-    /// <param name="codecs">null thì dùng codec mặc định (http).</param>
+    /// <param name="codecs">null thì dùng codec mặc định (http, grpc, mcp).</param>
     public WorkspaceStore(string rootPath, YamlFileAccess files, IEnumerable<IRequestFileCodec>? codecs)
     {
         RootPath = Path.GetFullPath(rootPath);
         Files = files;
-        _codecs = (codecs ?? [new HttpRequestFileCodec(files)])
+        _codecs = (codecs ?? [new HttpRequestFileCodec(files), new GrpcRequestFileCodec(files), new McpRequestFileCodec(files)])
             .ToDictionary(x => x.Kind, StringComparer.OrdinalIgnoreCase);
+        _suffixes = _codecs.Values.Select(x => x.FileSuffix).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         GitIgnore = new GitIgnoreGuard(RootPath, files);
     }
 
@@ -46,6 +48,9 @@ public class WorkspaceStore
     public string EnvironmentsPath => Path.Combine(RootPath, WorkspaceLayout.EnvironmentsDirectory);
     public string RequestsPath => Path.Combine(RootPath, WorkspaceLayout.RequestsDirectory);
     public string SecretsPath => Path.Combine(RootPath, WorkspaceLayout.SecretsFile);
+    public string GrpcPath => Path.Combine(RootPath, WorkspaceLayout.GrpcDirectory);
+    public string ProtosPath => Path.Combine(GrpcPath, WorkspaceLayout.ProtosDirectory);
+    public string McpPath => Path.Combine(RootPath, WorkspaceLayout.McpDirectory);
 
     /// <summary>Tạo <c>workspace.yaml</c> nếu chưa có và đảm bảo <c>.gitignore</c>.</summary>
     public void Initialize(string? name = null)
@@ -65,7 +70,7 @@ public class WorkspaceStore
             RootPath = RootPath,
             Settings = LoadSettings(),
             Secrets = LoadSecrets(),
-            Requests = LoadFolder(RequestsPath, null),
+            Requests = LoadRoot(),
         };
         workspace.Environments.AddRange(LoadEnvironments());
         return workspace;
@@ -139,6 +144,23 @@ public class WorkspaceStore
         });
     }
 
+    /// <summary>
+    /// Gốc cây là <c>requests/</c>; <c>grpc/</c> và <c>mcp/</c> (mục 4 kế hoạch) nằm ngoài <c>requests/</c> trên đĩa
+    /// nhưng được treo vào cuối gốc như folder con để hiện chung một cây.
+    /// </summary>
+    private WorkspaceFolder LoadRoot()
+    {
+        WorkspaceFolder root = LoadFolder(RequestsPath, null);
+        foreach (string extra in new[] { GrpcPath, McpPath })
+        {
+            if (!Directory.Exists(extra)) continue;
+            WorkspaceFolder folder = LoadFolder(extra, root);
+            if (string.IsNullOrWhiteSpace(folder.Settings.Name)) folder.Settings.Name = Path.GetFileName(extra);
+            root.Folders.Add(folder);
+        }
+        return root;
+    }
+
     private WorkspaceFolder LoadFolder(string directory, WorkspaceFolder? parent)
     {
         WorkspaceFolder folder = new() { DirectoryPath = directory, Parent = parent };
@@ -161,6 +183,7 @@ public class WorkspaceStore
         {
             string name = Path.GetFileName(sub);
             if (name.StartsWith('.')) continue;
+            if (string.Equals(sub, ProtosPath, StringComparison.OrdinalIgnoreCase)) continue;
             folder.Folders.Add(LoadFolder(sub, folder));
         }
         folder.Folders.Sort((a, b) =>
@@ -169,8 +192,9 @@ public class WorkspaceStore
             return c != 0 ? c : StringComparer.OrdinalIgnoreCase.Compare(a.DisplayName, b.DisplayName);
         });
 
-        foreach (string path in Directory.EnumerateFiles(directory, "*" + WorkspaceLayout.RequestFileSuffix))
+        foreach (string path in Directory.EnumerateFiles(directory, "*" + WorkspaceLayout.YamlExtension))
         {
+            if (!_suffixes.Any(s => path.EndsWith(s, StringComparison.OrdinalIgnoreCase))) continue;
             RequestItem? request = TryReadRequest(path);
             if (request is not null)
                 folder.Requests.Add(new WorkspaceRequest { FilePath = path, Request = request, Parent = folder });
@@ -189,7 +213,9 @@ public class WorkspaceStore
     {
         try
         {
-            string kind = Files.Read<RequestKindProbe>(path)?.Kind ?? HttpRequestItem.KindName;
+            string kind = Files.Read<RequestKindProbe>(path)?.Kind
+                ?? _codecs.Values.FirstOrDefault(c => path.EndsWith(c.FileSuffix, StringComparison.OrdinalIgnoreCase))?.Kind
+                ?? HttpRequestItem.KindName;
             if (!_codecs.TryGetValue(kind, out IRequestFileCodec? codec))
             {
                 _loadErrors.Add($"{path}: unsupported kind '{kind}'.");
@@ -239,7 +265,7 @@ public class WorkspaceStore
 
         WorkspaceRequest created = new()
         {
-            FilePath = GetUniqueRequestPath(folder.DirectoryPath, request.Name),
+            FilePath = GetUniqueRequestPath(folder.DirectoryPath, request.Name, GetCodec(request).FileSuffix),
             Request = request,
             Parent = folder,
         };
@@ -272,12 +298,12 @@ public class WorkspaceStore
         return folder;
     }
 
-    private static string GetUniqueRequestPath(string directory, string name)
+    private static string GetUniqueRequestPath(string directory, string name, string suffix)
     {
         string slug = SlugHelper.ToSlug(name);
-        string path = Path.Combine(directory, slug + WorkspaceLayout.RequestFileSuffix);
+        string path = Path.Combine(directory, slug + suffix);
         for (int i = 2; File.Exists(path); i++)
-            path = Path.Combine(directory, $"{slug}-{i}{WorkspaceLayout.RequestFileSuffix}");
+            path = Path.Combine(directory, $"{slug}-{i}{suffix}");
         return path;
     }
 
