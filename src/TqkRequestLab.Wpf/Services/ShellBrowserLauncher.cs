@@ -1,17 +1,19 @@
-using System.Diagnostics;
 using TqkRequestLab.Automation.OAuth2.Interfaces;
+using TqkRequestLab.Wpf.Helpers;
 
 namespace TqkRequestLab.Wpf.Services;
 
 /// <summary>
-/// Mở trang đăng nhập OAuth2 qua <c>explorer.exe</c>: explorer chuyển URL cho shell đang chạy rồi thoát,
-/// nên trình duyệt do shell khởi động chứ không phải tiến trình con của app, và không bị đóng theo job
-/// KILL_ON_JOB_CLOSE của <see cref="Helpers.ChildProcessJob"/>.
+/// Mở trang đăng nhập OAuth2 bằng trình duyệt mặc định. Khởi động <c>explorer.exe &lt;url&gt;</c> NGOÀI job
+/// KILL_ON_JOB_CLOSE của <see cref="ChildProcessJob"/>, để trình duyệt (và mọi tab người dùng mở sau đó) không bị đóng theo app.
 /// </summary>
 public class ShellBrowserLauncher : IBrowserLauncher
 {
     public void Open(Uri uri)
     {
-        using Process? process = Process.Start(new ProcessStartInfo("explorer.exe") { ArgumentList = { uri.AbsoluteUri }, UseShellExecute = false });
+        string url = uri.AbsoluteUri;
+        if (url.Contains('"')) throw new ArgumentException("URL must not contain quotes.", nameof(uri));
+        string explorer = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+        ChildProcessJob.StartOutsideJob($"\"{explorer}\" \"{url}\"");
     }
 }
