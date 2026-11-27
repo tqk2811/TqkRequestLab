@@ -51,7 +51,10 @@ public class PostmanImporter : ICollectionImporter
         JsonObject info = root.Obj("info") ?? throw new ImportException("Not a Postman collection (missing 'info').");
         ImportedCollection collection = ImportedCollection.Create(info.Str("name") ?? sourceName ?? "Postman");
         collection.Root.Settings.Auth = ReadAuth(root.Obj("auth"), collection.Warnings);
-        collection.Root.Settings.Variables = ReadVariables(root.Arr("variable"));
+        // Biến collection "type": "secret" vào .secrets.local.yaml (giữ tên để {{tên}} trong request vẫn đúng).
+        collection.Root.Settings.Variables = ReadVariables(root.Arr("variable"), secretsOnly: false);
+        foreach ((string key, string value) in ReadVariables(root.Arr("variable"), secretsOnly: true))
+            collection.Secrets[key] = value;
         if (root.Arr("event").Count > 0) collection.Warnings.Add("Collection scripts are not imported.");
         ReadItems(root.Arr("item"), collection.Root, collection.Warnings);
         new SecretExtractor(collection).Apply();

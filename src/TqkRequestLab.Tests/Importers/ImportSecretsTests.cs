@@ -177,4 +177,54 @@ public class ImportSecretsTests
         Core.Variables.VariableResolver resolver = new Core.Variables.RequestContextBuilder(loaded).CreateResolver(null, [], dev);
         Assert.Equal("p@ss", resolver.Resolve("{{password}}"));
     }
+
+    [Fact]
+    public void QueryTokens_AndPostmanSecretCollectionVariables_BecomeSecrets()
+    {
+        ImportedCollection curl = new CurlImporter().Read("curl 'https://api.test/a?page=2&api_key=K123&access_token={{t}}&Token=abc#frag'");
+        HttpRequestItem a = Assert.Single(curl.Root.Requests);
+        Assert.Equal("https://api.test/a?page=2&api_key={{api_key}}&access_token={{t}}&Token={{Token}}#frag", a.Url);
+        Assert.Equal("K123", curl.Secrets["api_key"]);
+        Assert.Equal("abc", curl.Secrets["Token"]);
+
+        const string collection = """
+            { "info": { "name": "P", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json" },
+              "variable": [ { "key": "baseUrl", "value": "https://x" }, { "key": "clientSecret", "value": "cs-1", "type": "secret" } ],
+              "item": [ { "name": "A", "request": { "method": "GET", "url": "{{baseUrl}}/a?s={{clientSecret}}" } } ] }
+            """;
+        ImportedCollection p = new PostmanImporter().Read(collection);
+        Assert.Equal("https://x", p.Root.Settings.Variables["baseUrl"]);
+        Assert.False(p.Root.Settings.Variables.ContainsKey("clientSecret"));
+        Assert.Equal("cs-1", p.Secrets["clientSecret"]);
+    }
+
+    [Fact]
+    public void Import_RenamedSecret_IsRenamedInUrlAndBodyToo()
+    {
+        using TempDirectory dir = new();
+        WorkspaceStore store = new(dir.Path);
+        store.Initialize("W");
+        Workspace ws = store.Load();
+        ws.Settings.Variables["clientSecret"] = "public";
+        store.SaveSettings(ws.Settings);
+        ws = store.Load();
+
+        ImportedCollection c = ImportedCollection.Create("P");
+        c.Root.Requests.Add(new HttpRequestItem
+        {
+            Name = "A",
+            Url = "https://x/a?s={{clientSecret}}",
+            Body = new RequestBody { Type = BodyType.Json, Content = "{\"s\":\"{{clientSecret}}\"}" },
+        });
+        c.Secrets["clientSecret"] = "cs-1";
+        new WorkspaceImporter(store).Import(ws, ws.Requests, c);
+
+        Workspace loaded = store.Load();
+        HttpRequestItem r = (HttpRequestItem)Assert.Single(loaded.EnumerateRequests()).Request;
+        Assert.DoesNotContain("{{clientSecret}}", r.Url);
+        Assert.DoesNotContain("{{clientSecret}}", r.Body.Content);
+        string name = r.Url[(r.Url.IndexOf("{{", StringComparison.Ordinal) + 2)..^2];
+        Assert.Equal("cs-1", loaded.Secrets.Variables[name]);
+        Assert.Contains("{{" + name + "}}", r.Body.Content);
+    }
 }

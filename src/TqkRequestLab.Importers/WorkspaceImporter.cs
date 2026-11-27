@@ -106,7 +106,7 @@ public class WorkspaceImporter
         return names;
     }
 
-    /// <summary>Đổi <c>{{old}}</c> thành <c>{{new}}</c> ở những chỗ <see cref="Helpers.SecretExtractor"/> có thể đặt biến (auth, header).</summary>
+    /// <summary>Đổi <c>{{old}}</c> thành <c>{{new}}</c> trong auth, header, url và body (biến secret của collection có thể nằm ở bất kỳ đâu).</summary>
     private static void RenameVariable(ImportedFolder folder, string oldName, string newName)
     {
         string from = "{{" + oldName + "}}", to = "{{" + newName + "}}";
@@ -119,7 +119,12 @@ public class WorkspaceImporter
             foreach (string key in headers.Keys.ToList()) headers[key] = Swap(headers[key])!;
         }
         Fix(folder.Settings.Auth, folder.Settings.Headers);
-        foreach (HttpRequestItem r in folder.Requests) Fix(r.Auth, r.Headers);
+        foreach (HttpRequestItem r in folder.Requests)
+        {
+            Fix(r.Auth, r.Headers);
+            r.Url = Swap(r.Url)!;
+            r.Body.Content = Swap(r.Body.Content);
+        }
         foreach (ImportedFolder sub in folder.Folders) RenameVariable(sub, oldName, newName);
     }
 
