@@ -40,6 +40,21 @@ public class RequestContextBuilder
         {
             mcp.Headers = MergeHeaders(chain, mcp.Headers);
         }
+        else if (effective is SseRequestItem sse)
+        {
+            sse.Headers = MergeHeaders(chain, sse.Headers);
+            sse.Auth = ResolveAuth(chain, sse.Auth);
+        }
+        else if (effective is GraphQlRequestItem gql)
+        {
+            gql.Headers = MergeHeaders(chain, gql.Headers);
+            gql.Auth = ResolveAuth(chain, gql.Auth);
+        }
+        else if (effective is WebSocketRequestItem ws)
+        {
+            ws.Headers = MergeHeaders(chain, ws.Headers);
+            ws.Auth = ResolveAuth(chain, ws.Auth);
+        }
 
         return new RequestExecutionContext(effective, CreateResolver(request, chain, environment, includeSecrets)) { WorkspaceRoot = _workspace.RootPath };
     }

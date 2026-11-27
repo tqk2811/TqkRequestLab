@@ -10,6 +10,9 @@ public static class WorkspaceLayout
     public const string RequestFileSuffix = ".req.yaml";
     public const string GrpcFileSuffix = ".grpc.yaml";
     public const string McpFileSuffix = ".mcp.yaml";
+    public const string WebSocketFileSuffix = ".ws.yaml";
+    public const string SseFileSuffix = ".sse.yaml";
+    public const string GraphQlFileSuffix = ".gql.yaml";
 
     /// <summary>Thư mục gốc chứa request gRPC (và <c>protos/</c>); hiện trong cây như một folder con của gốc.</summary>
     public const string GrpcDirectory = "grpc";

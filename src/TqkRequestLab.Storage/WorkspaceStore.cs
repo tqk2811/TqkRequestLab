@@ -24,12 +24,13 @@ public class WorkspaceStore
     {
     }
 
-    /// <param name="codecs">null thì dùng codec mặc định (http, grpc, mcp).</param>
+    /// <param name="codecs">null thì dùng codec mặc định (http, grpc, mcp, websocket, sse, graphql).</param>
     public WorkspaceStore(string rootPath, YamlFileAccess files, IEnumerable<IRequestFileCodec>? codecs)
     {
         RootPath = Path.GetFullPath(rootPath);
         Files = files;
-        _codecs = (codecs ?? [new HttpRequestFileCodec(files), new GrpcRequestFileCodec(files), new McpRequestFileCodec(files)])
+        _codecs = (codecs ?? [new HttpRequestFileCodec(files), new GrpcRequestFileCodec(files), new McpRequestFileCodec(files),
+                new WebSocketRequestFileCodec(files), new SseRequestFileCodec(files), new GraphQlRequestFileCodec(files)])
             .ToDictionary(x => x.Kind, StringComparer.OrdinalIgnoreCase);
         _suffixes = _codecs.Values.Select(x => x.FileSuffix).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         GitIgnore = new GitIgnoreGuard(RootPath, files);
