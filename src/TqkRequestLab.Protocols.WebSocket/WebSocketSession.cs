@@ -157,19 +157,9 @@ public sealed class WebSocketSession : IAsyncDisposable
     /// <summary>Đóng theo bắt tay chuẩn: gửi Close, chờ vòng nhận thấy server đáp (tối đa <see cref="CloseTimeout"/>), quá hạn thì cắt.</summary>
     public async Task CloseAsync(WebSocketCloseStatus status = WebSocketCloseStatus.NormalClosure, string? description = null)
     {
-        if (_socket.State is WebSocketState.Open or WebSocketState.CloseReceived)
-        {
-            try
-            {
-                using CancellationTokenSource cts = new(CloseTimeout);
-                await _socket.CloseOutputAsync(status, description ?? string.Empty, cts.Token);
-                Log(StreamDirection.Sent, $"Close {(int)status} {description}".TrimEnd());
-            }
-            catch (Exception ex) when (ex is WebSocketException or OperationCanceledException or ObjectDisposedException)
-            {
-            }
-        }
-        if (await Task.WhenAny(_receiveLoop, Task.Delay(CloseTimeout)) != _receiveLoop)
+        if (await SendCloseAsync(status, description ?? string.Empty))
+            Log(StreamDirection.Sent, $"Close {(int)status} {description}".TrimEnd());
+        if (_socket.State != WebSocketState.Aborted && await Task.WhenAny(_receiveLoop, Task.Delay(CloseTimeout)) != _receiveLoop)
         {
             _socket.Abort();
             await _receiveCts.CancelAsync();
@@ -178,13 +168,53 @@ public sealed class WebSocketSession : IAsyncDisposable
         catch (Exception) { }
     }
 
+    /// <summary>
+    /// Gửi khung Close dưới <see cref="_sendLock"/> (Close cũng là một lượt gửi, không được chen với <see cref="SendAsync"/> đang chạy).
+    /// Không lấy được lượt gửi trong <see cref="CloseTimeout"/> (tin đang gửi kẹt vì server không đọc) thì cắt kết nối.
+    /// </summary>
+    /// <returns>true nếu đã gửi được Close.</returns>
+    private async Task<bool> SendCloseAsync(WebSocketCloseStatus status, string description)
+    {
+        if (_socket.State is not (WebSocketState.Open or WebSocketState.CloseReceived)) return false;
+        using CancellationTokenSource cts = new(CloseTimeout);
+        try
+        {
+            await _sendLock.WaitAsync(cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            _socket.Abort();
+            return false;
+        }
+        try
+        {
+            if (_socket.State is not (WebSocketState.Open or WebSocketState.CloseReceived)) return false;
+            await _socket.CloseOutputAsync(status, description, cts.Token);
+            return true;
+        }
+        catch (Exception ex) when (ex is WebSocketException or OperationCanceledException or ObjectDisposedException or InvalidOperationException)
+        {
+            return false;
+        }
+        finally
+        {
+            _sendLock.Release();
+        }
+    }
+
     public async ValueTask DisposeAsync()
     {
         if (Interlocked.Exchange(ref _disposed, 1) == 1) return;
-        await CloseAsync();
-        _socket.Dispose();
-        _receiveCts.Dispose();
-        _sendLock.Dispose();
+        try
+        {
+            await CloseAsync();
+        }
+        finally
+        {
+            // _sendLock không dispose: SendAsync đang kẹt có thể còn Release sau khi socket bị cắt.
+            _socket.Dispose();
+            _receiveCts.Dispose();
+        }
     }
 
     private async Task ReceiveLoopAsync()
@@ -199,12 +229,7 @@ public sealed class WebSocketSession : IAsyncDisposable
                 if (r.MessageType == WebSocketMessageType.Close)
                 {
                     Log(StreamDirection.Info, $"Closed by server: {(int?)_socket.CloseStatus} {_socket.CloseStatusDescription}".TrimEnd());
-                    if (_socket.State == WebSocketState.CloseReceived)
-                    {
-                        using CancellationTokenSource cts = new(CloseTimeout);
-                        try { await _socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, string.Empty, cts.Token); }
-                        catch (Exception ex) when (ex is WebSocketException or OperationCanceledException) { }
-                    }
+                    if (_socket.State == WebSocketState.CloseReceived) await SendCloseAsync(WebSocketCloseStatus.NormalClosure, string.Empty);
                     break;
                 }
                 if (message.Length + r.Count <= MaxMessageBytes) message.Write(buffer, 0, r.Count);
