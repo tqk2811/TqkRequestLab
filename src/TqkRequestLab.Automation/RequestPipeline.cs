@@ -1,5 +1,6 @@
 using TqkRequestLab.Automation.Models;
 using TqkRequestLab.Automation.OAuth2;
+using TqkRequestLab.Automation.OAuth2.Models;
 using TqkRequestLab.Automation.Scripting;
 using TqkRequestLab.Automation.Scripting.Models;
 using TqkRequestLab.Core.Interfaces;
@@ -38,15 +39,17 @@ public class RequestPipeline
             context = context with { Variables = resolver.WithTopScope(top) };
         RequestItem request = context.Request;
 
-        ScriptRunResult pre = _scripts.RunPreRequest(request.Scripts.PreRequest, request, runtimeVariables, context.Variables, cancellationToken);
+        // Jint chạy đồng bộ (có thể tới vài giây với giới hạn mặc định): đẩy khỏi UI thread.
+        ScriptRunResult pre = await Task.Run(() => _scripts.RunPreRequest(request.Scripts.PreRequest, request, runtimeVariables, context.Variables, cancellationToken), cancellationToken);
         if (pre.Error is not null)
             return new RequestRunResult { Result = new RequestResult { Error = "Pre-request script failed: " + pre.Error }, PreRequest = pre };
 
+        OAuth2Authorization? authorization = null;
         if (_authorizer is not null)
         {
             try
             {
-                await _authorizer.AuthorizeAsync(context, cancellationToken);
+                authorization = await _authorizer.AuthorizeAsync(context, cancellationToken);
             }
             catch (OAuth2Exception ex)
             {
@@ -54,20 +57,32 @@ public class RequestPipeline
             }
         }
 
-        RequestResult result;
-        if (send is not null)
+        RequestResult result = await SendAsync(context, send, cancellationToken);
+        if (authorization is not null && result.StatusCode == 401)
         {
-            result = await send(context, cancellationToken);
-        }
-        else
-        {
-            IRequestExecutor? executor = _executorFor(request);
-            result = executor is null
-                ? new RequestResult { Error = $"Request kind '{request.Kind}' cannot be run here." }
-                : await executor.ExecuteAsync(context, cancellationToken);
+            // Token bị thu hồi trước hạn: bỏ token cache, refresh/xin mới rồi gửi lại đúng một lần.
+            try
+            {
+                await _authorizer!.RenewAsync(context, authorization, cancellationToken);
+            }
+            catch (OAuth2Exception ex)
+            {
+                return new RequestRunResult { Result = new RequestResult { Error = "OAuth2: " + ex.Message }, PreRequest = pre };
+            }
+            result = await SendAsync(context, send, cancellationToken);
         }
 
-        ScriptRunResult test = _scripts.RunTest(request.Scripts.Test, request, result, runtimeVariables, context.Variables, cancellationToken);
+        ScriptRunResult test = await Task.Run(() => _scripts.RunTest(request.Scripts.Test, request, result, runtimeVariables, context.Variables, cancellationToken), cancellationToken);
         return new RequestRunResult { Result = result, PreRequest = pre, Test = test };
+    }
+
+    private async Task<RequestResult> SendAsync(RequestExecutionContext context,
+        Func<RequestExecutionContext, CancellationToken, Task<RequestResult>>? send, CancellationToken cancellationToken)
+    {
+        if (send is not null) return await send(context, cancellationToken);
+        IRequestExecutor? executor = _executorFor(context.Request);
+        return executor is null
+            ? new RequestResult { Error = $"Request kind '{context.Request.Kind}' cannot be run here." }
+            : await executor.ExecuteAsync(context, cancellationToken);
     }
 }

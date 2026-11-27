@@ -42,6 +42,9 @@ public sealed class OAuth2TestServer : IAsyncDisposable
 
     public string? LastScope { get; private set; }
 
+    /// <summary>Thu hồi mọi access token đã cấp (giả lập server huỷ token trước hạn).</summary>
+    public void RevokeAllTokens() => _validTokens.Clear();
+
     public static async Task<OAuth2TestServer> StartAsync()
     {
         WebApplicationBuilder builder = WebApplication.CreateSlimBuilder();

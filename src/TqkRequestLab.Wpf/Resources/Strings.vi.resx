@@ -47,6 +47,7 @@
   <data name="Status.OpenWorkspace" xml:space="preserve"><value>Mở một thư mục workspace để bắt đầu.</value></data>
   <data name="Status.Saved" xml:space="preserve"><value>Đã lưu.</value></data>
   <data name="Status.Sending" xml:space="preserve"><value>Đang gửi...</value></data>
+  <data name="Status.Cancelled" xml:space="preserve"><value>Đã huỷ.</value></data>
   <data name="Status.Loaded" xml:space="preserve"><value>Đã nạp {0} request.</value></data>
   <data name="Status.LoadedWithErrors" xml:space="preserve"><value>Đã nạp, có {0} lỗi: {1}</value></data>
   <data name="Status.Reloaded" xml:space="preserve"><value>Đã nạp lại sau {0} thay đổi bên ngoài.</value></data>

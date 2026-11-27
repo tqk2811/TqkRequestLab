@@ -306,6 +306,10 @@ public partial class MainViewModel : ObservableObject, IDisposable, IEditorHost
             if (context.Variables is VariableResolver resolver && resolver.FindUnresolved(url) is { Count: > 0 } missing)
                 StatusMessage += _loc.Format("Status.Unresolved", string.Join(", ", missing));
         }
+        catch (OperationCanceledException)
+        {
+            StatusMessage = _loc["Status.Cancelled"];
+        }
         finally
         {
             IsSending = false;
@@ -359,10 +363,19 @@ public partial class MainViewModel : ObservableObject, IDisposable, IEditorHost
         return auth is { Type: Core.Enums.AuthType.OAuth2 } ? (auth, context, editor) : null;
     }
 
-    [RelayCommand]
+    /// <summary>Đang chờ lấy token (có thể đang chờ đăng nhập trong trình duyệt): chặn bấm lại Get/Clear token.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(GetOAuthTokenCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ClearOAuthTokenCommand))]
+    private bool _isFetchingToken;
+
+    private bool CanUseOAuthToken() => !IsFetchingToken;
+
+    [RelayCommand(CanExecute = nameof(CanUseOAuthToken))]
     private async Task GetOAuthTokenAsync()
     {
-        if (_oauth is null || CurrentOAuth() is not { } current) return;
+        if (_oauth is null || IsFetchingToken || CurrentOAuth() is not { } current) return;
+        IsFetchingToken = true;
         current.Editor.OAuthStatus = _loc["Auth.TokenFetching"];
         try
         {
@@ -373,9 +386,13 @@ public partial class MainViewModel : ObservableObject, IDisposable, IEditorHost
         {
             current.Editor.OAuthStatus = _loc.Format("Auth.TokenFailed", ex.Message);
         }
+        finally
+        {
+            IsFetchingToken = false;
+        }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanUseOAuthToken))]
     private void ClearOAuthToken()
     {
         if (_oauth is null || CurrentOAuth() is not { } current) return;

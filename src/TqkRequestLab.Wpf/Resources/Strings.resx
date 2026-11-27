@@ -47,6 +47,7 @@
   <data name="Status.OpenWorkspace" xml:space="preserve"><value>Open a workspace folder to start.</value></data>
   <data name="Status.Saved" xml:space="preserve"><value>Saved.</value></data>
   <data name="Status.Sending" xml:space="preserve"><value>Sending...</value></data>
+  <data name="Status.Cancelled" xml:space="preserve"><value>Cancelled.</value></data>
   <data name="Status.Loaded" xml:space="preserve"><value>Loaded {0} request(s).</value></data>
   <data name="Status.LoadedWithErrors" xml:space="preserve"><value>Loaded with {0} error(s): {1}</value></data>
   <data name="Status.Reloaded" xml:space="preserve"><value>Reloaded after {0} external change(s).</value></data>

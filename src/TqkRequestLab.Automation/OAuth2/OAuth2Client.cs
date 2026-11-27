@@ -37,12 +37,65 @@ public class OAuth2Client
     /// <summary>Thời gian chờ người dùng đăng nhập xong trong trình duyệt.</summary>
     public TimeSpan AuthorizationTimeout { get; set; } = TimeSpan.FromMinutes(5);
 
-    public async Task<OAuth2Token> GetTokenAsync(AuthSettings auth, IVariableResolver variables, bool forceNew = false,
+    /// <summary>
+    /// false thì không bao giờ mở trình duyệt (CLI/CI): authorization code mà không còn token/refresh token dùng được
+    /// thì ném <see cref="OAuth2Exception"/> thay vì chờ đăng nhập.
+    /// </summary>
+    public bool AllowInteractive { get; set; } = true;
+
+    /// <summary>Thời gian chờ trình duyệt gửi xong request redirect trên một kết nối (kết nối treo không chặn kết nối sau).</summary>
+    public TimeSpan RedirectReadTimeout { get; set; } = TimeSpan.FromSeconds(10);
+
+    /// <exception cref="OAuth2Exception">Mọi lỗi lấy token (mạng, timeout, URL sai, không mở được trình duyệt...).</exception>
+    /// <exception cref="OperationCanceledException">Chỉ khi <paramref name="cancellationToken"/> bị huỷ.</exception>
+    public Task<OAuth2Token> GetTokenAsync(AuthSettings auth, IVariableResolver variables, bool forceNew = false,
         CancellationToken cancellationToken = default)
+        => WrapErrorsAsync(() => GetTokenCoreAsync(Resolve(auth, variables), forceNew, null, cancellationToken), cancellationToken);
+
+    /// <summary>
+    /// Server trả 401 với <paramref name="rejectedAccessToken"/>: bỏ token đó (dù chưa hết hạn), refresh hoặc xin mới.
+    /// Nếu trong lúc đó đã có token khác được lưu (app/CLI khác vừa đổi) thì dùng luôn token đó.
+    /// </summary>
+    public Task<OAuth2Token> RenewTokenAsync(AuthSettings auth, IVariableResolver variables, string rejectedAccessToken,
+        CancellationToken cancellationToken = default)
+        => WrapErrorsAsync(() => GetTokenCoreAsync(Resolve(auth, variables), false, rejectedAccessToken, cancellationToken), cancellationToken);
+
+    /// <summary>Gom mọi lỗi không phải huỷ của người gọi thành <see cref="OAuth2Exception"/> để UI/runner chỉ phải bắt một loại.</summary>
+    private static async Task<OAuth2Token> WrapErrorsAsync(Func<Task<OAuth2Token>> action, CancellationToken cancellationToken)
     {
-        ResolvedConfig config = Resolve(auth, variables);
+        try
+        {
+            return await action();
+        }
+        catch (OAuth2Exception)
+        {
+            throw;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (OperationCanceledException ex)
+        {
+            // HttpClient.Timeout ném TaskCanceledException dù người gọi không huỷ.
+            throw new OAuth2Exception("OAuth2 request timed out.", ex);
+        }
+        catch (ArgumentException ex) when (ex.ParamName == "auth")
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            // UriFormatException (URL sai), SocketException (cổng redirect bận), Win32Exception (không mở được trình duyệt)...
+            throw new OAuth2Exception(ex.Message, ex);
+        }
+    }
+
+    private async Task<OAuth2Token> GetTokenCoreAsync(ResolvedConfig config, bool forceNew, string? rejectedAccessToken,
+        CancellationToken cancellationToken)
+    {
         OAuth2Token? cached = forceNew ? null : _store.Get(config.Key);
-        if (cached is not null && !cached.IsExpired(_time.GetUtcNow(), ExpirySkew)) return cached;
+        if (cached is not null && cached.AccessToken != rejectedAccessToken && !cached.IsExpired(_time.GetUtcNow(), ExpirySkew)) return cached;
 
         if (cached?.RefreshToken is { Length: > 0 } refresh)
         {
@@ -67,7 +120,7 @@ public class OAuth2Client
         {
             OAuth2GrantType.ClientCredentials => await RequestTokenAsync(config, new() { ["grant_type"] = "client_credentials" }, cancellationToken),
             OAuth2GrantType.AuthorizationCode => await AuthorizationCodeAsync(config, cancellationToken),
-            _ => throw new ArgumentOutOfRangeException(nameof(auth), config.GrantType, "Unknown grant type."),
+            _ => throw new OAuth2Exception($"Unknown OAuth2 grant type '{config.GrantType}'."),
         };
         _store.Set(config.Key, token);
         return token;
@@ -83,12 +136,15 @@ public class OAuth2Client
     {
         if (string.IsNullOrWhiteSpace(config.AuthorizationUrl))
             throw new OAuth2Exception("OAuth2 authorization URL is empty.");
+        if (!AllowInteractive)
+            throw new OAuth2Exception("Authorization code sign-in needs a browser, which is disabled here. "
+                + "Get a token in the app first (it is saved in .trl/oauth2-tokens.json), or allow interactive sign-in.");
 
         string verifier = Base64Url(RandomNumberGenerator.GetBytes(32));
         string challenge = Base64Url(SHA256.HashData(Encoding.ASCII.GetBytes(verifier)));
         string state = Base64Url(RandomNumberGenerator.GetBytes(16));
 
-        using LoopbackRedirectListener listener = new(config.RedirectUri);
+        using LoopbackRedirectListener listener = new(config.RedirectUri, state, RedirectReadTimeout);
         Dictionary<string, string?> query = new()
         {
             ["response_type"] = "code",
