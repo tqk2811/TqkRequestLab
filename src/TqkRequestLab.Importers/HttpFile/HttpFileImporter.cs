@@ -146,7 +146,7 @@ public partial class HttpFileImporter : ICollectionImporter
 
         List<string> bodyLines = lines.Skip(i).ToList();
         // Bỏ dòng trống và chú thích ở cuối khối (thuộc phần ngăn cách trước ### kế tiếp).
-        while (bodyLines.Count > 0 && (bodyLines[^1].Trim().Length == 0)) bodyLines.RemoveAt(bodyLines.Count - 1);
+        while (bodyLines.Count > 0 && IsSeparatorLine(bodyLines[^1].Trim())) bodyLines.RemoveAt(bodyLines.Count - 1);
         string body = string.Join("\n", bodyLines);
 
         HttpRequestItem item = new()
@@ -170,4 +170,8 @@ public partial class HttpFileImporter : ICollectionImporter
         item.Headers = new Dictionary<string, string>(headers);
         return item;
     }
+
+    /// <summary>Dòng trống hoặc chú thích <c>#</c>/<c>//</c> ở cuối khối thuộc phần ngăn cách, không phải body.</summary>
+    private static bool IsSeparatorLine(string trimmed)
+        => trimmed.Length == 0 || trimmed.StartsWith('#') || trimmed.StartsWith("//", StringComparison.Ordinal);
 }

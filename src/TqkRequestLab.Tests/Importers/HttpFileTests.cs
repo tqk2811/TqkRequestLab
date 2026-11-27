@@ -76,6 +76,16 @@ public class HttpFileTests
     }
 
     [Fact]
+    public void TrailingCommentsBeforeSeparator_AreNotPartOfBody()
+    {
+        const string http = "### Create\nPOST https://x.test/a\nContent-Type: application/json\n\n{\"a\": 1}\n\n# note for next request\n// another note\n\n### Next\nGET https://x.test/b\n";
+        ImportedCollection c = _importer.Read(http, "api");
+
+        Assert.Equal("{\"a\": 1}", c.Root.Requests[0].Body.Content);
+        Assert.Equal(2, c.Root.Requests.Count);
+    }
+
+    [Fact]
     public void CanRead_RejectsOtherFormats()
     {
         Assert.False(_importer.CanRead("curl https://x"));
