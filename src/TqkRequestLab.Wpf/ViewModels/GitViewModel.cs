@@ -16,6 +16,8 @@ public partial class GitViewModel : ObservableObject, IDisposable
     private static readonly LocalizationManager _loc = LocalizationManager.Instance;
 
     private readonly GitRepositoryService? _git;
+    private bool _disposed;
+    private bool _disposeWhenIdle;
 
     public GitViewModel(string workspaceRoot)
     {
@@ -49,7 +51,7 @@ public partial class GitViewModel : ObservableObject, IDisposable
     [RelayCommand(CanExecute = nameof(CanRefresh))]
     private void Refresh()
     {
-        if (_git is null) return;
+        if (_git is null || _disposed) return;
         string? selected = SelectedChange?.Path;
         Changes.Clear();
         foreach (GitFileChange c in _git.GetChanges())
@@ -79,7 +81,7 @@ public partial class GitViewModel : ObservableObject, IDisposable
         }
     }
 
-    private bool CanCommit() => IsAvailable && !IsBusy && !string.IsNullOrWhiteSpace(CommitMessage) && Changes.Any(c => c.IsSelected);
+    private bool CanCommit() => IsAvailable && !IsBusy && !string.IsNullOrWhiteSpace(CommitMessage) && Changes.Any(c => c.IsSelected && c.CanSelect);
 
     [RelayCommand(CanExecute = nameof(CanCommit))]
     private void Commit()
@@ -87,7 +89,7 @@ public partial class GitViewModel : ObservableObject, IDisposable
         if (_git is null) return;
         try
         {
-            string sha = _git.Commit(CommitMessage.Trim(), Changes.Where(c => c.IsSelected).Select(c => c.Path));
+            string sha = _git.Commit(CommitMessage.Trim(), Changes.Where(c => c.IsSelected && c.CanSelect).Select(c => c.Path));
             StatusText = _loc.Format("Git.Committed", sha[..7]);
             CommitMessage = string.Empty;
         }
@@ -118,12 +120,35 @@ public partial class GitViewModel : ObservableObject, IDisposable
         {
             StatusText = ex.Message;
         }
+        catch (Exception ex) when (ex is LibGit2Sharp.LibGit2SharpException or System.IO.IOException)
+        {
+            StatusText = ex.Message;
+        }
         finally
         {
             IsBusy = false;
         }
+        if (_disposeWhenIdle)
+        {
+            Dispose();
+            return;
+        }
         Refresh();
     }
 
-    public void Dispose() => _git?.Dispose();
+    /// <summary>
+    /// Đóng repo. Đang pull/push trên thread nền thì hoãn tới khi việc đó xong (dispose <see cref="LibGit2Sharp.Repository"/>
+    /// giữa chừng làm libgit2 truy cập vùng nhớ đã giải phóng).
+    /// </summary>
+    public void Dispose()
+    {
+        if (_disposed) return;
+        if (IsBusy)
+        {
+            _disposeWhenIdle = true;
+            return;
+        }
+        _disposed = true;
+        _git?.Dispose();
+    }
 }
