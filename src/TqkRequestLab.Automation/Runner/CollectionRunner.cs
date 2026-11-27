@@ -22,6 +22,9 @@ public class CollectionRunner
     /// <summary>Dừng ngay ở request đầu tiên không đạt.</summary>
     public bool StopOnFailure { get; set; }
 
+    /// <summary>Thời gian tối đa cho một request (kể cả script); null là không giới hạn. Stream (SSE...) cần giới hạn này để không chạy mãi.</summary>
+    public TimeSpan? RequestTimeout { get; set; }
+
     /// <summary>Danh sách request sẽ chạy, đúng thứ tự.</summary>
     public static IReadOnlyList<(WorkspaceRequest Request, string Path)> Plan(WorkspaceFolder folder)
     {
@@ -46,15 +49,21 @@ public class CollectionRunner
             if (cancellationToken.IsCancellationRequested) { stopped = true; break; }
             Stopwatch sw = Stopwatch.StartNew();
             RequestRunResult run;
+            using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            if (RequestTimeout is { } limit) timeout.CancelAfter(limit);
             try
             {
                 RequestExecutionContext context = builder.Build(request.Request, request.Parent, environment);
-                run = await _pipeline.RunAsync(context, runtime, cancellationToken: cancellationToken);
+                run = await _pipeline.RunAsync(context, runtime, cancellationToken: timeout.Token);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
                 stopped = true;
                 break;
+            }
+            catch (OperationCanceledException) when (timeout.IsCancellationRequested)
+            {
+                run = new RequestRunResult { Result = new RequestResult { Error = $"Timed out after {RequestTimeout!.Value.TotalSeconds:0.#}s." } };
             }
             catch (Exception ex)
             {

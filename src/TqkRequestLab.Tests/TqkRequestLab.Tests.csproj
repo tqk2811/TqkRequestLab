@@ -32,6 +32,7 @@
 		<ProjectReference Include="..\TqkRequestLab.Tests.McpServer\TqkRequestLab.Tests.McpServer.csproj" />
 		<ProjectReference Include="..\TqkRequestLab.Protocols.WebSocket\TqkRequestLab.Protocols.WebSocket.csproj" />
 		<ProjectReference Include="..\TqkRequestLab.Automation\TqkRequestLab.Automation.csproj" />
+		<ProjectReference Include="..\TqkRequestLab.Cli\TqkRequestLab.Cli.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>
