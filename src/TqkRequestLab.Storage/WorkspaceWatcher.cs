@@ -56,6 +56,8 @@ public sealed class WorkspaceWatcher : IDisposable
     {
         string full = e.FullPath;
         if (IsIgnored(full)) return;
+        // Changed của thư mục chỉ là metadata (Windows ghi trễ, vd khi duyệt thư mục); đổi nội dung thật đã có sự kiện của file bên trong.
+        if (e.ChangeType == WatcherChangeTypes.Changed && Directory.Exists(full)) return;
         if (e.ChangeType != WatcherChangeTypes.Deleted
             && _ownWrites.TryGetValue(full, out DateTime at)
             && DateTime.UtcNow - at < _ownWriteWindow)

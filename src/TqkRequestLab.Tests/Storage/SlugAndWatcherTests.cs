@@ -37,6 +37,28 @@ public class SlugAndWatcherTests
     }
 
     /// <summary>
+    /// Windows báo <c>Changed</c> trễ cho thư mục cha khi metadata của nó được ghi (vd lúc nạp workspace vừa tạo),
+    /// dù không file nào đổi; lỗi cũ: app báo "nạp lại sau thay đổi bên ngoài" ngay sau khi mở.
+    /// </summary>
+    [Fact]
+    public async Task Watcher_IgnoresDirectoryMetadataChange_AfterLoad()
+    {
+        using TempDirectory dir = new();
+        dir.Write("workspace.yaml", "name: S\nformatVersion: 1\n");
+        dir.Write("requests/users/_folder.yaml", "name: Users\norder: 10\n");
+        dir.Write("requests/health.req.yaml", "kind: http\nname: H\n");
+        WorkspaceStore store = new(dir.Path);
+        store.Initialize();
+        using WorkspaceWatcher watcher = new(dir.Path, store.Files, TimeSpan.FromMilliseconds(50));
+        List<string> changed = new();
+        watcher.Changed += paths => { lock (changed) changed.AddRange(paths); };
+
+        store.Load();
+        await Task.Delay(800);
+        lock (changed) Assert.Empty(changed);
+    }
+
+    /// <summary>
     /// Sự kiện của FileSystemWatcher tới trên thread khác, có thể trước khi <c>FileWritten</c> kịp phát;
     /// handler chậm đứng trước watcher giả lập đúng khe đua đó (lỗi cũ: watcher báo cả file app tự ghi).
     /// </summary>
