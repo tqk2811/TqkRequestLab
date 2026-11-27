@@ -202,6 +202,7 @@
   <data name="Auth.TokenUrl" xml:space="preserve"><value>Token URL</value></data>
   <data name="Auth.ClientId" xml:space="preserve"><value>Client ID</value></data>
   <data name="Auth.ClientSecret" xml:space="preserve"><value>Client secret</value></data>
+  <data name="Auth.ClientSecretHint" xml:space="preserve"><value>Use a variable such as {{clientSecret}} and put the value in .secrets.local.yaml, so the secret is not committed.</value></data>
   <data name="Auth.Scope" xml:space="preserve"><value>Scope</value></data>
   <data name="Auth.RedirectUri" xml:space="preserve"><value>Redirect URI</value></data>
   <data name="Auth.RedirectUriTooltip" xml:space="preserve"><value>Loopback address only, e.g. http://127.0.0.1:8765/callback. Empty: random port.</value></data>

@@ -6,7 +6,7 @@ namespace TqkRequestLab.Importers.Helpers;
 
 /// <summary>
 /// Tách giá trị nhạy cảm khỏi request/folder vừa nhập vào <see cref="ImportedCollection.Secrets"/>, thay bằng <c>{{tên}}</c>:
-/// mật khẩu Basic, token Bearer, giá trị API key, header <c>Authorization</c>/<c>Proxy-Authorization</c>/<c>Cookie</c>,
+/// mật khẩu Basic, token Bearer, giá trị API key, client secret OAuth2, header <c>Authorization</c>/<c>Proxy-Authorization</c>/<c>Cookie</c>,
 /// và tham số query mang khoá (<c>api_key</c>, <c>access_token</c>, <c>token</c>...; biến đặt theo tên tham số).
 /// Giá trị đã là biến (có <c>{{</c>) thì giữ nguyên. Cùng một giá trị dùng chung một biến.
 /// Tên biến secret tránh mọi tên biến công khai (folder/request/environment của collection và tên phía gọi đưa vào),
@@ -79,6 +79,9 @@ internal class SecretExtractor
                 break;
             case AuthType.ApiKey:
                 auth.Value = Move(auth.Value, "apiKey");
+                break;
+            case AuthType.OAuth2:
+                auth.ClientSecret = Move(auth.ClientSecret, "clientSecret");
                 break;
         }
         foreach ((string header, string variable) in _headers)

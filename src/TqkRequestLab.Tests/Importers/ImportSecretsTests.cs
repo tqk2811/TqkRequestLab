@@ -227,4 +227,18 @@ public class ImportSecretsTests
         Assert.Equal("cs-1", loaded.Secrets.Variables[name]);
         Assert.Contains("{{" + name + "}}", r.Body.Content);
     }
+
+    [Fact]
+    public void OAuth2ClientSecret_BecomesSecret()
+    {
+        ImportedCollection c = ImportedCollection.Create("P");
+        c.Root.Settings.Auth = new AuthSettings { Type = AuthType.OAuth2, ClientId = "id", ClientSecret = "cs-literal" };
+        c.Root.Requests.Add(new HttpRequestItem { Name = "A", Url = "https://x/a", Auth = new AuthSettings { Type = AuthType.OAuth2, ClientSecret = "{{mine}}" } });
+
+        new TqkRequestLab.Importers.Helpers.SecretExtractor(c).Apply();
+
+        Assert.Equal("{{clientSecret}}", c.Root.Settings.Auth.ClientSecret);
+        Assert.Equal("cs-literal", c.Secrets["clientSecret"]);
+        Assert.Equal("{{mine}}", c.Root.Requests[0].Auth.ClientSecret);
+    }
 }

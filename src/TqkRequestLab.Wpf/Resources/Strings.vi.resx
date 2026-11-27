@@ -202,6 +202,7 @@
   <data name="Auth.TokenUrl" xml:space="preserve"><value>URL token</value></data>
   <data name="Auth.ClientId" xml:space="preserve"><value>Client ID</value></data>
   <data name="Auth.ClientSecret" xml:space="preserve"><value>Client secret</value></data>
+  <data name="Auth.ClientSecretHint" xml:space="preserve"><value>Nên dùng biến như {{clientSecret}} và đặt giá trị trong .secrets.local.yaml để secret không bị commit.</value></data>
   <data name="Auth.Scope" xml:space="preserve"><value>Scope</value></data>
   <data name="Auth.RedirectUri" xml:space="preserve"><value>Redirect URI</value></data>
   <data name="Auth.RedirectUriTooltip" xml:space="preserve"><value>Chỉ địa chỉ loopback, vd http://127.0.0.1:8765/callback. Để trống: cổng ngẫu nhiên.</value></data>
