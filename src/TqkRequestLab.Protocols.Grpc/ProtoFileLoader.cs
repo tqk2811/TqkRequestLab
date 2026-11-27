@@ -21,18 +21,27 @@ public class ProtoFileLoader
     /// <param name="files">Đường dẫn tương đối với <see cref="ImportPath"/>, hoặc tuyệt đối nằm trong <see cref="ImportPath"/>.</param>
     public GrpcSchema Load(IEnumerable<string> files)
     {
-        PbSet set = new();
+        // Lệnh import bên trong .proto cũng chỉ được đọc file trong ImportPath (vd "../x.proto" bị chặn).
+        PbSet set = new() { FileSystem = new ImportPathFileSystem(ImportPath) };
         set.AddImportPath(ImportPath);
         int count = 0;
-        foreach (string file in files)
+        try
         {
-            string relative = ToRelative(file);
-            if (!set.Add(relative, true))
-                throw new GrpcSchemaException($"Proto file not found: {Path.Combine(ImportPath, relative)}");
-            count++;
+            foreach (string file in files)
+            {
+                string relative = ToRelative(file);
+                if (!set.Add(relative, true))
+                    throw new GrpcSchemaException($"Proto file not found: {Path.Combine(ImportPath, relative)}");
+                count++;
+            }
+            if (count == 0) throw new GrpcSchemaException("No proto file selected.");
+            set.Process();
         }
-        if (count == 0) throw new GrpcSchemaException("No proto file selected.");
-        set.Process();
+        catch (ArgumentException ex)
+        {
+            // protobuf-net ném ArgumentException khi đường import thoát ra ngoài (đường "rooted" sau khi ghép).
+            throw new GrpcSchemaException($"Proto import is outside import path '{ImportPath}': {ex.Message}", ex);
+        }
         var errors = set.GetErrors().Where(e => e.IsError).ToList();
         if (errors.Count > 0)
             throw new GrpcSchemaException(string.Join(Environment.NewLine, errors.Select(e => e.ToString())));

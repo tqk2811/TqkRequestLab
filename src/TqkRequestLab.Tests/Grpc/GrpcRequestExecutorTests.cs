@@ -290,4 +290,18 @@ public class GrpcRequestExecutorTests
             Assert.Contains("outside", ex.Message);
         }
     }
+
+    [Theory]
+    [InlineData("../secret.proto")]
+    [InlineData("sub/../../secret.proto")]
+    public void ProtoFileLoader_RejectsImportOutsideImportPath(string import)
+    {
+        using TempDirectory dir = new();
+        dir.Write("secret.proto", "syntax = \"proto3\";\npackage s;\nmessage Secret { string a = 1; }\n");
+        dir.Write("protos/in.proto", $"syntax = \"proto3\";\npackage t;\nimport \"{import}\";\nservice S {{ rpc Do (s.Secret) returns (s.Secret); }}\n");
+        ProtoFileLoader loader = new(dir.Combine("protos"));
+
+        GrpcSchemaException ex = Assert.Throws<GrpcSchemaException>(() => loader.Load(["in.proto"]));
+        Assert.Contains("outside", ex.Message);
+    }
 }
