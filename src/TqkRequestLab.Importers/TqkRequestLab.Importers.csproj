@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\TqkRequestLab.Core\TqkRequestLab.Core.csproj" />
+		<ProjectReference Include="..\TqkRequestLab.Storage\TqkRequestLab.Storage.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="YamlDotNet" Version="18.1.0" />
+	</ItemGroup>
+
+</Project>

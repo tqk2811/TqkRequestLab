@@ -94,6 +94,20 @@ public class SnapshotRenderer
                 prompt.Show();
                 Render(prompt, $"prompt-{theme.ToString().ToLowerInvariant()}-{lang}.png");
                 prompt.Close();
+
+                TextInputWindow paste = new(LocalizationManager.Instance["Dialog.PasteImport"],
+                    LocalizationManager.Instance["Dialog.PasteImportMessage"],
+                    "curl -X POST 'https://api.example.com/users' \\\n  -H 'Content-Type: application/json' \\\n  --data-raw '{\"name\":\"A\"}'")
+                {
+                    Left = -32000,
+                    Top = -32000,
+                    ShowActivated = false,
+                    ShowInTaskbar = false,
+                    WindowStartupLocation = WindowStartupLocation.Manual,
+                };
+                paste.Show();
+                Render(paste, $"paste-{theme.ToString().ToLowerInvariant()}-{lang}.png");
+                paste.Close();
             }
         }
 

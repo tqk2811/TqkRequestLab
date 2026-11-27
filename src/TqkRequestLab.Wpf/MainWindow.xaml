@@ -65,6 +65,10 @@
             <Button DockPanel.Dock="Left" Content="{l:Loc App.NewRequest}" Margin="6,0,0,0" Command="{Binding NewRequestCommand}" IsEnabled="{Binding HasWorkspace}" />
             <Button DockPanel.Dock="Left" Content="{l:Loc App.NewFolder}" Margin="6,0,0,0" Command="{Binding NewFolderCommand}" IsEnabled="{Binding HasWorkspace}" />
             <Button DockPanel.Dock="Left" Content="{l:Loc App.Reload}" Margin="6,0,0,0" Command="{Binding ReloadWorkspaceCommand}" IsEnabled="{Binding HasWorkspace}" ToolTip="F5" />
+            <Rectangle DockPanel.Dock="Left" Width="1" Margin="10,4" Fill="{DynamicResource Brush.Border}" />
+            <Button DockPanel.Dock="Left" Content="{l:Loc App.Import}" Command="{Binding ImportFileCommand}" IsEnabled="{Binding HasWorkspace}" ToolTip="{l:Loc App.ImportTooltip}" />
+            <Button DockPanel.Dock="Left" Content="{l:Loc App.ImportText}" Margin="6,0,0,0" Command="{Binding ImportTextCommand}" IsEnabled="{Binding HasWorkspace}" />
+            <Button DockPanel.Dock="Left" Content="{l:Loc App.Export}" Margin="6,0,0,0" Command="{Binding ExportCommand}" IsEnabled="{Binding HasWorkspace}" ToolTip="{l:Loc App.ExportTooltip}" />
             <Button DockPanel.Dock="Right" Content="{l:Loc App.Save}" Command="{Binding SaveCommand}" ToolTip="Ctrl+S" />
         </DockPanel>
 
@@ -146,6 +150,8 @@
                             <Button DockPanel.Dock="Right" Content="{l:Loc Editor.Send}" Margin="6,0,0,0" Padding="18,5" ToolTip="Ctrl+Enter"
                                     Style="{StaticResource AccentButton}"
                                     Command="{Binding DataContext.SendCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+                            <Button DockPanel.Dock="Right" Content="{l:Loc Editor.CopyAsCurl}" Margin="6,0,0,0" ToolTip="{l:Loc Editor.CopyAsCurlTooltip}"
+                                    Command="{Binding DataContext.CopyAsCurlCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
                             <TextBox Text="{Binding Url, UpdateSourceTrigger=PropertyChanged}" Margin="6,0,0,0" FontFamily="Cascadia Mono, Consolas" />
                         </DockPanel>
                         <TabControl Grid.Row="2">

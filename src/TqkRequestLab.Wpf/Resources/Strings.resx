@@ -56,4 +56,25 @@
   <data name="Error.Save" xml:space="preserve"><value>Cannot save request: {0}</value></data>
   <data name="Language.en" xml:space="preserve"><value>English</value></data>
   <data name="Language.vi" xml:space="preserve"><value>Tiếng Việt</value></data>
+  <data name="App.Import" xml:space="preserve"><value>Import...</value></data>
+  <data name="App.ImportText" xml:space="preserve"><value>Paste cURL...</value></data>
+  <data name="App.Export" xml:space="preserve"><value>Export...</value></data>
+  <data name="App.ImportTooltip" xml:space="preserve"><value>Import a collection file (OpenAPI, Postman, Insomnia, HAR, .http, cURL) into the selected folder</value></data>
+  <data name="App.ExportTooltip" xml:space="preserve"><value>Export the selected folder (or the whole workspace) with all environments</value></data>
+  <data name="Editor.CopyAsCurl" xml:space="preserve"><value>Copy as cURL</value></data>
+  <data name="Editor.CopyAsCurlTooltip" xml:space="preserve"><value>Copy this request as a cURL command with variables resolved for the selected environment</value></data>
+  <data name="Dialog.Import" xml:space="preserve"><value>Import</value></data>
+  <data name="Dialog.Export" xml:space="preserve"><value>Export</value></data>
+  <data name="Dialog.SupportedFiles" xml:space="preserve"><value>Supported files</value></data>
+  <data name="Dialog.AllFiles" xml:space="preserve"><value>All files</value></data>
+  <data name="Dialog.PasteImport" xml:space="preserve"><value>Paste to import</value></data>
+  <data name="Dialog.PasteImportMessage" xml:space="preserve"><value>Paste one or more cURL commands (or the content of any supported collection format). Ctrl+Enter to import.</value></data>
+  <data name="Dialog.ImportWarnings" xml:space="preserve"><value>Imported with notes:</value></data>
+  <data name="Status.Imported" xml:space="preserve"><value>Imported {0} request(s) from {1}.</value></data>
+  <data name="Status.Exported" xml:space="preserve"><value>Exported {0} request(s) to {1}.</value></data>
+  <data name="Status.CopiedCurl" xml:space="preserve"><value>Copied the request as cURL.</value></data>
+  <data name="Error.Import" xml:space="preserve"><value>Cannot import: {0}</value></data>
+  <data name="Error.ImportUnknownFormat" xml:space="preserve"><value>Unrecognized format. Supported: OpenAPI 2/3, Postman v2.1, Insomnia v4/v5, HAR, .http, cURL.</value></data>
+  <data name="Error.Export" xml:space="preserve"><value>Cannot export: {0}</value></data>
+  <data name="Format.curl" xml:space="preserve"><value>cURL</value></data>
 </root>

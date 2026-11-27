@@ -9,5 +9,19 @@ public interface IDialogService
     /// <returns>null nếu người dùng huỷ.</returns>
     string? Prompt(string title, string message, string defaultValue);
 
+    /// <returns>null nếu người dùng huỷ.</returns>
+    string? PromptMultiline(string title, string message);
+
+    /// <param name="filter">Bộ lọc kiểu <c>OpenFileDialog.Filter</c>.</param>
+    /// <returns>null nếu người dùng huỷ.</returns>
+    string? PickOpenFile(string title, string filter);
+
+    /// <returns>Đường dẫn và chỉ số bộ lọc đã chọn (bắt đầu từ 1); null nếu người dùng huỷ.</returns>
+    (string Path, int FilterIndex)? PickSaveFile(string title, string filter, string defaultFileName);
+
+    void SetClipboardText(string text);
+
+    void ShowInfo(string message);
+
     void ShowError(string message);
 }

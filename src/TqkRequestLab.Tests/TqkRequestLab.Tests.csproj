@@ -16,6 +16,7 @@
 		<ProjectReference Include="..\TqkRequestLab.Core\TqkRequestLab.Core.csproj" />
 		<ProjectReference Include="..\TqkRequestLab.Storage\TqkRequestLab.Storage.csproj" />
 		<ProjectReference Include="..\TqkRequestLab.Protocols.Http\TqkRequestLab.Protocols.Http.csproj" />
+		<ProjectReference Include="..\TqkRequestLab.Importers\TqkRequestLab.Importers.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>
