@@ -25,5 +25,26 @@ public class AuthSettings
     /// <summary>API key: đặt ở header hay query.</summary>
     public ApiKeyLocation In { get; set; } = ApiKeyLocation.Header;
 
+    /// <summary>OAuth2: kiểu cấp token.</summary>
+    public OAuth2GrantType GrantType { get; set; } = OAuth2GrantType.ClientCredentials;
+
+    /// <summary>OAuth2: endpoint lấy token.</summary>
+    public string? TokenUrl { get; set; }
+
+    /// <summary>OAuth2 authorization code: trang đăng nhập mở trong trình duyệt hệ thống.</summary>
+    public string? AuthorizationUrl { get; set; }
+
+    /// <summary>OAuth2.</summary>
+    public string? ClientId { get; set; }
+
+    /// <summary>OAuth2; client công khai (PKCE) thì để trống.</summary>
+    public string? ClientSecret { get; set; }
+
+    /// <summary>OAuth2: scope cách nhau bởi khoảng trắng.</summary>
+    public string? Scope { get; set; }
+
+    /// <summary>OAuth2 authorization code: redirect loopback; trống thì dùng <c>http://127.0.0.1:&lt;cổng ngẫu nhiên&gt;/callback</c>.</summary>
+    public string? RedirectUri { get; set; }
+
     public AuthSettings Clone() => (AuthSettings)MemberwiseClone();
 }

@@ -35,6 +35,13 @@ internal static class FileModelMapper
             Key = file.Key,
             Value = file.Value,
             In = EnumToModel(file.In, ApiKeyLocation.Header),
+            GrantType = EnumToModel(file.GrantType, OAuth2GrantType.ClientCredentials),
+            TokenUrl = file.TokenUrl,
+            AuthorizationUrl = file.AuthorizationUrl,
+            ClientId = file.ClientId,
+            ClientSecret = file.ClientSecret,
+            Scope = file.Scope,
+            RedirectUri = file.RedirectUri,
         };
     }
 
@@ -51,6 +58,17 @@ internal static class FileModelMapper
             Key = auth.Key,
             Value = auth.Value,
             In = EnumToFile(auth.In),
+        },
+        AuthType.OAuth2 => new AuthFile
+        {
+            Type = EnumToFile(auth.Type),
+            GrantType = EnumToFile(auth.GrantType),
+            TokenUrl = auth.TokenUrl,
+            AuthorizationUrl = auth.GrantType == OAuth2GrantType.AuthorizationCode ? auth.AuthorizationUrl : null,
+            ClientId = auth.ClientId,
+            ClientSecret = auth.ClientSecret,
+            Scope = auth.Scope,
+            RedirectUri = auth.GrantType == OAuth2GrantType.AuthorizationCode ? auth.RedirectUri : null,
         },
         _ => throw new ArgumentOutOfRangeException(nameof(auth), auth.Type, "Unknown auth type."),
     };

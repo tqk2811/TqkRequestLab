@@ -9,4 +9,7 @@ public enum AuthType
     Basic,
     Bearer,
     ApiKey,
+
+    /// <summary>OAuth 2.0: lấy access token rồi gửi như Bearer.</summary>
+    OAuth2,
 }
