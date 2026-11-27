@@ -1,4 +1,5 @@
 using TqkRequestLab.Core.Models;
+using TqkRequestLab.Importers.Helpers;
 using TqkRequestLab.Importers.Models;
 using TqkRequestLab.Storage;
 
@@ -24,6 +25,8 @@ public class WorkspaceImporter
     /// <returns>Folder vừa tạo.</returns>
     public WorkspaceFolder Import(Workspace workspace, WorkspaceFolder target, ImportedCollection collection)
     {
+        // Tách secret ở một chỗ chung cho mọi định dạng (Insomnia, .http, OpenAPI... không tự gọi); gọi lại trên collection đã tách là vô hại.
+        new SecretExtractor(collection).Apply();
         SaveSecrets(workspace, collection);
         WorkspaceFolder folder = WriteFolder(target, collection.Root);
         foreach (EnvironmentSettings env in collection.Environments)

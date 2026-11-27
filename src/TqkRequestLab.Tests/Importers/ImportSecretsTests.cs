@@ -106,4 +106,30 @@ public class ImportSecretsTests
         foreach (string file in Directory.EnumerateFiles(dir.Path, "*.yaml", SearchOption.AllDirectories))
             if (!file.EndsWith(WorkspaceLayout.SecretsFile)) Assert.DoesNotContain("tok\n", File.ReadAllText(file).Replace("\r", ""));
     }
+
+    [Fact]
+    public void Import_Insomnia_LiteralTokens_GoToSecretsFile()
+    {
+        const string export = """
+            { "_type": "export", "__export_format": 4, "resources": [
+              { "_id": "wrk_1", "_type": "workspace", "parentId": null, "name": "W" },
+              { "_id": "req_1", "_type": "request", "parentId": "wrk_1", "name": "Me", "method": "GET", "url": "https://api.test/me",
+                "headers": [ { "name": "Cookie", "value": "sid=zzz" } ],
+                "authentication": { "type": "bearer", "token": "insomnia-live-token" } } ] }
+            """;
+        using TempDirectory dir = new();
+        WorkspaceStore store = new(dir.Path);
+        store.Initialize("W");
+        Workspace ws = store.Load();
+
+        new WorkspaceImporter(store).Import(ws, ws.Requests, new TqkRequestLab.Importers.Insomnia.InsomniaV4Importer().Read(export));
+
+        Workspace loaded = store.Load();
+        HttpRequestItem r = (HttpRequestItem)Assert.Single(loaded.EnumerateRequests()).Request;
+        Assert.Equal("{{token}}", r.Auth.Token);
+        Assert.Equal("{{cookie}}", r.Headers["Cookie"]);
+        Assert.Equal("insomnia-live-token", loaded.Secrets.Variables["token"]);
+        foreach (string file in Directory.EnumerateFiles(dir.Path, "*.yaml", SearchOption.AllDirectories))
+            if (!file.EndsWith(WorkspaceLayout.SecretsFile)) Assert.DoesNotContain("insomnia-live-token", File.ReadAllText(file));
+    }
 }

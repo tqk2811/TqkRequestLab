@@ -85,10 +85,6 @@ OAuth cho Streamable HTTP, thông báo tiến độ/log của server, sampling, 
 
 Các lựa chọn `Stdio/Http`, `ListTools/CallTool/...`, `Reflection/ProtoFiles` (cũng như `AuthType`, `BodyType` có từ trước) hiện tên hằng tiếng Anh. Cần bảng nhãn UI kèm test phủ đủ giá trị.
 
-## [Thấp] Tách secret khi nhập: còn Insomnia, `.http`, OpenAPI
-
-Mới làm cho HAR, cURL, Postman (`SecretExtractor`). Insomnia v4/v5 và `.http` có thể chứa token/mật khẩu thật; OpenAPI thì thường không.
-
 ## [Thấp] Xuất (export) bỏ qua request gRPC/MCP/WebSocket
 
 `WorkspaceImporter.Export` lấy request HTTP, còn GraphQL/SSE xuất thành request HTTP tương đương; gRPC, MCP, WebSocket bị bỏ. Các định dạng đích (Postman, Insomnia...) có hỗ trợ gRPC/WebSocket ở mức khác nhau.
