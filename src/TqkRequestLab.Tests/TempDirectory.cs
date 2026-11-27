@@ -22,6 +22,12 @@ public sealed class TempDirectory : IDisposable
 
     public void Dispose()
     {
-        try { Directory.Delete(Path, true); } catch (IOException) { }
+        try
+        {
+            // Object của git là file chỉ đọc; bỏ cờ đó để xoá được.
+            foreach (string f in Directory.EnumerateFiles(Path, "*", SearchOption.AllDirectories)) File.SetAttributes(f, FileAttributes.Normal);
+            Directory.Delete(Path, true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 }
