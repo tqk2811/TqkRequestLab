@@ -1,0 +1,5 @@
+# Binary/LF exceptions
+*.sh text eol=lf
+*.bash text eol=lf
+*.png binary
+*.ico binary

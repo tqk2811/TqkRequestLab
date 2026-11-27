@@ -1,0 +1,8 @@
+bin/
+obj/
+.vs/
+*.user
+TestResults/
+Directory.Build.rsp
+.secrets.local.yaml
+.trl/
