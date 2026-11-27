@@ -20,4 +20,7 @@ internal class RunOptions
     public bool Bail { get; init; }
 
     public TimeSpan Timeout { get; init; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>Cho phép mở trình duyệt đăng nhập OAuth2 (authorization code); mặc định tắt cho CI.</summary>
+    public bool Interactive { get; init; }
 }

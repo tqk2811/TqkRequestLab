@@ -40,10 +40,12 @@ public class CliApplicationTests
         });
     }
 
-    private static async Task<(int Code, string Out, string Err)> Run(params string[] args)
+    private static Task<(int Code, string Out, string Err)> Run(params string[] args) => Run(CancellationToken.None, args);
+
+    private static async Task<(int Code, string Out, string Err)> Run(CancellationToken cancellationToken, params string[] args)
     {
         StringWriter output = new(), error = new();
-        int code = await new CliApplication(output, error).RunAsync(args);
+        int code = await new CliApplication(output, error).RunAsync(args, cancellationToken);
         return (code, output.ToString(), error.ToString());
     }
 
@@ -81,6 +83,89 @@ public class CliApplicationTests
         Assert.Equal(1, doc.RootElement.GetProperty("failed").GetInt32());
         JsonElement noAuth = doc.RootElement.GetProperty("requests").EnumerateArray().Single(r => r.GetProperty("path").GetString() == "no auth");
         Assert.Equal(401, noAuth.GetProperty("status").GetInt32());
+    }
+
+    [Fact]
+    public async Task ReporterOnStdout_KeepsProgressOnStderr()
+    {
+        await using OAuth2TestServer server = await OAuth2TestServer.StartAsync();
+        using TempDirectory dir = new();
+        CreateWorkspace(dir, server.Address);
+
+        (_, string output, string error) = await Run("run", dir.Path, "--env", "dev", "--reporter", "json");
+
+        using JsonDocument doc = JsonDocument.Parse(output); // stdout chỉ có báo cáo
+        Assert.Equal(2, doc.RootElement.GetProperty("requests").GetArrayLength());
+        Assert.Contains("PASS  api/protected", error);
+    }
+
+    [Fact]
+    public async Task CancelledRun_StillWritesReport()
+    {
+        await using OAuth2TestServer server = await OAuth2TestServer.StartAsync();
+        using TempDirectory dir = new();
+        CreateWorkspace(dir, server.Address);
+        string report = dir.Combine("report.json");
+        using CancellationTokenSource cts = new();
+        cts.Cancel();
+
+        (int code, _, _) = await Run(cts.Token, "run", dir.Path, "--env", "dev", "--reporter", "json", "--output", report);
+
+        Assert.Equal(CliApplication.ExitFailed, code);
+        using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(report));
+        Assert.True(doc.RootElement.GetProperty("stopped").GetBoolean());
+    }
+
+    [Fact]
+    public async Task JUnit_StripsCharactersInvalidInXml()
+    {
+        await using OAuth2TestServer server = await OAuth2TestServer.StartAsync();
+        using TempDirectory dir = new();
+        WorkspaceStore store = new(dir.Path);
+        store.Initialize("cli");
+        Workspace ws = store.Load();
+        store.CreateRequest(ws.Requests, new HttpRequestItem
+        {
+            Name = "ctl",
+            Url = server.Address + "/api",
+            Scripts = new RequestScripts { Test = "console.log('bell\\u0007 nul\\u0000 end'); trl.test('t\\u0001', () => trl.expect(1).toBe(2));" },
+        });
+        string report = dir.Combine("junit.xml");
+
+        (int code, _, string error) = await Run("run", dir.Path, "--reporter", "junit", "--output", report);
+
+        Assert.Equal(CliApplication.ExitFailed, code);
+        XElement testCase = XDocument.Load(report).Root!.Element("testsuite")!.Element("testcase")!;
+        Assert.Equal("bell nul end", testCase.Element("system-out")!.Value);
+        Assert.DoesNotContain("error:", error);
+    }
+
+    [Fact]
+    public async Task AuthorizationCode_WithoutInteractive_FailsWithoutBrowser()
+    {
+        await using OAuth2TestServer server = await OAuth2TestServer.StartAsync();
+        using TempDirectory dir = new();
+        WorkspaceStore store = new(dir.Path);
+        store.Initialize("cli");
+        Workspace ws = store.Load();
+        store.CreateRequest(ws.Requests, new HttpRequestItem
+        {
+            Name = "code",
+            Url = server.Address + "/api",
+            Auth = new AuthSettings
+            {
+                Type = AuthType.OAuth2,
+                GrantType = OAuth2GrantType.AuthorizationCode,
+                AuthorizationUrl = server.Address + "/authorize",
+                TokenUrl = server.Address + "/token",
+                ClientId = OAuth2TestServer.ClientId,
+            },
+        });
+
+        (int code, string output, _) = await Run("run", dir.Path);
+
+        Assert.Equal(CliApplication.ExitFailed, code);
+        Assert.Contains("needs a browser", output);
     }
 
     [Theory]

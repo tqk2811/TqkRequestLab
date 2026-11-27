@@ -1,5 +1,7 @@
 using System.Globalization;
+using System.Text;
 using System.Text.Json;
+using System.Xml;
 using System.Xml.Linq;
 using TqkRequestLab.Automation.Runner.Models;
 
@@ -11,19 +13,19 @@ internal static class RunReporters
     public static string ToJUnit(CollectionRunSummary summary)
     {
         XElement suite = new("testsuite",
-            new XAttribute("name", summary.Name),
+            new XAttribute("name", XmlText(summary.Name)),
             new XAttribute("tests", summary.Items.Count),
             new XAttribute("failures", summary.FailedCount),
             new XAttribute("time", Seconds(summary.Elapsed)));
         foreach (CollectionRunItem item in summary.Items)
         {
             XElement testCase = new("testcase",
-                new XAttribute("classname", summary.Name),
-                new XAttribute("name", item.Path),
+                new XAttribute("classname", XmlText(summary.Name)),
+                new XAttribute("name", XmlText(item.Path)),
                 new XAttribute("time", Seconds(item.Elapsed)));
-            if (!item.Passed) testCase.Add(new XElement("failure", new XAttribute("message", FailureMessage(item)), Details(item)));
+            if (!item.Passed) testCase.Add(new XElement("failure", new XAttribute("message", XmlText(FailureMessage(item))), XmlText(Details(item))));
             string logs = string.Join("\n", item.Run.PreRequest.Logs.Concat(item.Run.Test.Logs));
-            if (logs.Length > 0) testCase.Add(new XElement("system-out", logs));
+            if (logs.Length > 0) testCase.Add(new XElement("system-out", XmlText(logs)));
             suite.Add(testCase);
         }
         return new XDocument(new XDeclaration("1.0", "utf-8", null), new XElement("testsuites", suite)).ToString();
@@ -60,6 +62,33 @@ internal static class RunReporters
 
     private static string Details(CollectionRunItem item)
         => string.Join("\n", item.Run.Tests.Where(t => !t.Passed).Select(t => $"{t.Name}: {t.Error}"));
+
+    /// <summary>
+    /// Bỏ ký tự không hợp lệ trong XML 1.0 (ký tự điều khiển trong log/lỗi của server, surrogate lẻ)
+    /// để <see cref="XDocument"/> không ném khi xuất.
+    /// </summary>
+    internal static string XmlText(string text)
+    {
+        StringBuilder? sb = null;
+        for (int i = 0; i < text.Length; i++)
+        {
+            char c = text[i];
+            bool pair = char.IsHighSurrogate(c) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]);
+            bool valid = pair || XmlConvert.IsXmlChar(c);
+            if (!valid)
+            {
+                sb ??= new StringBuilder(text, 0, i, text.Length);
+                continue;
+            }
+            if (sb is not null)
+            {
+                sb.Append(c);
+                if (pair) sb.Append(text[i + 1]);
+            }
+            if (pair) i++;
+        }
+        return sb?.ToString() ?? text;
+    }
 
     private static string Seconds(TimeSpan t) => t.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture);
 }
