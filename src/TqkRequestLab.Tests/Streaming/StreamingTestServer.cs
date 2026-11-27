@@ -136,6 +136,15 @@ public sealed class StreamingTestServer : IAsyncDisposable
                 await ws.CloseAsync(WebSocketCloseStatus.PolicyViolation, "asked", CancellationToken.None);
                 return;
             }
+            if (r.MessageType == WebSocketMessageType.Text && text.StartsWith("big:", StringComparison.Ordinal))
+            {
+                // Một tin nhị phân N byte, gửi thành nhiều khung.
+                int size = int.Parse(text[4..]);
+                byte[] chunk = new byte[1024 * 1024];
+                for (int sent = 0; sent < size; sent += chunk.Length)
+                    await ws.SendAsync(chunk.AsMemory(0, Math.Min(chunk.Length, size - sent)), WebSocketMessageType.Binary, sent + chunk.Length >= size, CancellationToken.None);
+                continue;
+            }
             byte[] reply = r.MessageType == WebSocketMessageType.Text ? Encoding.UTF8.GetBytes("echo: " + text) : buffer[..r.Count];
             await ws.SendAsync(reply, r.MessageType, true, CancellationToken.None);
         }

@@ -55,6 +55,27 @@ public class WebSocketSessionCloseTests
     }
 
     [Fact]
+    public async Task OversizedMessage_IsTruncated_WithLogNote()
+    {
+        await using StreamingTestServer server = await StreamingTestServer.StartAsync();
+        ConcurrentQueue<StreamMessage> log = new();
+        await using WebSocketSession session = await WebSocketSession.ConnectAsync(new WebSocketRequestItem { Name = "w", Url = server.WsAddress + "/ws" },
+            new VariableResolver([]), log.Enqueue, CancellationToken.None);
+        int size = 16 * 1024 * 1024 + 1000;
+
+        await session.SendAsync(WebSocketPayloadType.Text, "big:" + size, CancellationToken.None);
+        StreamMessage? received = null;
+        for (int i = 0; i < 200 && received is null; i++)
+        {
+            received = log.FirstOrDefault(m => m.Direction == StreamDirection.Received && m.Content.Contains("[binary", StringComparison.Ordinal));
+            if (received is null) await Task.Delay(50);
+        }
+
+        Assert.NotNull(received);
+        Assert.Contains("truncated 1000 bytes", received.Content);
+    }
+
+    [Fact]
     public async Task Dispose_WhileSendIsBlocked_DoesNotThrow_AndEndsReceiveLoop()
     {
         using NonReadingServer server = new();

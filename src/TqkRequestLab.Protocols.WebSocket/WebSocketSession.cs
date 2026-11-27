@@ -221,6 +221,7 @@ public sealed class WebSocketSession : IAsyncDisposable
     {
         byte[] buffer = ArrayPool<byte>.Shared.Rent(16 * 1024);
         MemoryStream message = new();
+        long dropped = 0;
         try
         {
             while (true)
@@ -232,11 +233,16 @@ public sealed class WebSocketSession : IAsyncDisposable
                     if (_socket.State == WebSocketState.CloseReceived) await SendCloseAsync(WebSocketCloseStatus.NormalClosure, string.Empty);
                     break;
                 }
-                if (message.Length + r.Count <= MaxMessageBytes) message.Write(buffer, 0, r.Count);
+                // Giữ tối đa MaxMessageBytes đầu của một tin, phần còn lại bỏ và báo trong log.
+                int keep = (int)Math.Min(r.Count, MaxMessageBytes - message.Length);
+                message.Write(buffer, 0, keep);
+                dropped += r.Count - keep;
                 if (!r.EndOfMessage) continue;
                 byte[] data = message.ToArray();
                 message.SetLength(0);
-                Log(StreamDirection.Received, r.MessageType == WebSocketMessageType.Text ? Encoding.UTF8.GetString(data) : FormatBinary(data));
+                string text = r.MessageType == WebSocketMessageType.Text ? Encoding.UTF8.GetString(data) : FormatBinary(data);
+                Log(StreamDirection.Received, dropped > 0 ? $"[truncated {dropped} bytes] {text}" : text);
+                dropped = 0;
             }
         }
         catch (OperationCanceledException)
