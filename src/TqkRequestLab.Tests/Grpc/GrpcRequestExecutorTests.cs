@@ -255,4 +255,22 @@ public class GrpcRequestExecutorTests
         GrpcSchemaException ex = Assert.Throws<GrpcSchemaException>(() => writer.Write(m, "{\"flags\":{\"maybe\":\"y\"}}"));
         Assert.Contains("maybe", ex.Message);
     }
+
+    [Theory]
+    [InlineData("{\"big\": 1.5}")]
+    [InlineData("{\"big\": 1e30}")]
+    [InlineData("{\"values\": [2.5]}")]
+    public void Codec_FractionalOrOutOfRangeInteger_IsRejected(string json)
+    {
+        Assert.Throws<GrpcSchemaException>(() => new JsonToProtobufWriter().Write(EchoRequest.Descriptor, json));
+    }
+
+    [Fact]
+    public void Codec_IntegerWrittenAsWholeDouble_IsAccepted()
+    {
+        byte[] bytes = new JsonToProtobufWriter().Write(EchoRequest.Descriptor, "{\"big\": 3.0, \"values\": [1e2]}");
+        EchoRequest back = EchoRequest.Parser.ParseFrom(bytes);
+        Assert.Equal(3, back.Big);
+        Assert.Equal([100], back.Values);
+    }
 }

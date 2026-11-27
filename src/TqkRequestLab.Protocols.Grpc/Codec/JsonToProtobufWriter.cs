@@ -217,14 +217,18 @@ public class JsonToProtobufWriter
 
     private static long ReadInt64(JsonElement v) => v.ValueKind switch
     {
-        JsonValueKind.Number => v.TryGetInt64(out long l) ? l : checked((long)v.GetDouble()),
+        JsonValueKind.Number => v.TryGetInt64(out long l) ? l : checked((long)WholeNumber(v.GetDouble())),
         JsonValueKind.String => long.Parse(v.GetString()!, NumberStyles.Integer, CultureInfo.InvariantCulture),
         _ => throw new FormatException("expected an integer."),
     };
 
+    /// <summary>Số nguyên viết dạng thực (<c>3.0</c>, <c>1e2</c>) thì nhận; có phần lẻ thì báo lỗi thay vì cắt im lặng.</summary>
+    private static double WholeNumber(double d)
+        => Math.Truncate(d) == d ? d : throw new FormatException($"expected an integer, got {d.ToString(CultureInfo.InvariantCulture)}.");
+
     private static ulong ReadUInt64(JsonElement v) => v.ValueKind switch
     {
-        JsonValueKind.Number => v.TryGetUInt64(out ulong l) ? l : checked((ulong)v.GetDouble()),
+        JsonValueKind.Number => v.TryGetUInt64(out ulong l) ? l : checked((ulong)WholeNumber(v.GetDouble())),
         JsonValueKind.String => ulong.Parse(v.GetString()!, NumberStyles.Integer, CultureInfo.InvariantCulture),
         _ => throw new FormatException("expected an unsigned integer."),
     };
