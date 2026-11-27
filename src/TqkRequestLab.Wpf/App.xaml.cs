@@ -16,6 +16,8 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        // Tiến trình con (server MCP stdio) chết theo app kể cả khi app thoát đột ngột.
+        ChildProcessJob.Attach();
         ShiftWheelScrollHelper.Register();
         DispatcherUnhandledException += OnDispatcherUnhandledException;
 

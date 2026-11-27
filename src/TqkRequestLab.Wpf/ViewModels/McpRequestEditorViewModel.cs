@@ -353,13 +353,21 @@ public partial class McpRequestEditorViewModel : RequestEditorBase
         }
     }
 
-    public override void Dispose()
+    /// <summary>Ngắt kết nối nền: dispose có thể chờ tiến trình stdio thoát, không chặn UI.</summary>
+    public override void Dispose() => _ = ShutdownAsync();
+
+    /// <summary>
+    /// Lúc thoát app phía gọi chờ task này có hạn; tiến trình stdio không thoát kịp thì bị Job Object của app
+    /// (<see cref="Helpers.ChildProcessJob"/>) kết thúc cùng app.
+    /// </summary>
+    public override Task ShutdownAsync()
     {
         _connectCts?.Cancel();
         McpConnection? c = Connection;
         Connection = null;
-        // Ngắt kết nối nền: dispose có thể chờ tiến trình stdio thoát, không chặn UI.
-        if (c is not null) _ = Task.Run(async () =>
+        _connectionKey = null;
+        if (c is null) return Task.CompletedTask;
+        return Task.Run(async () =>
         {
             try { await c.DisposeAsync(); }
             catch (Exception) { }
