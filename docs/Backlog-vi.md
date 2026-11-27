@@ -2,14 +2,6 @@
 
 Việc còn treo của TqkRequestLab. Xử lý xong mục nào thì xoá mục đó trong cùng commit.
 
-## [Cao] Xung đột khi file request đang sửa bị đổi bên ngoài
-
-Hiện tại nếu request đang mở có sửa chưa lưu mà file bị đổi trên đĩa (vd `git pull`), app chỉ báo ở thanh trạng thái và giữ bản đang sửa; lưu tiếp sẽ ghi đè bản mới bên ngoài. Cần hộp thoại chọn: giữ bản của tôi / nạp bản trên đĩa / xem khác biệt.
-
-## [Cao] Giao diện sửa environment, biến workspace/folder và secret
-
-Store đã đọc/ghi được (`SaveEnvironment`, `SaveSettings`, `SaveFolderSettings`, `SaveSecrets`) nhưng UI chưa có màn hình sửa; hiện phải sửa file YAML bằng tay. Đổi tên environment hiện giữ nguyên file cũ (`EnvironmentSettings.FilePath`); cần quyết có đổi tên file theo slug mới không.
-
 ## [Vừa] Đổi tên, xoá, kéo thả sắp xếp request/folder trong cây
 
 Cần cập nhật `order` (chèn giữa nhờ bước 10) và đổi tên file theo slug khi đổi tên request.
@@ -29,7 +21,7 @@ OpenAPI `oauth2`/`openIdConnect` và auth OAuth2 của Postman/Insomnia đang th
 
 ## [Vừa] OAuth2: kiểu cấp và tình huống chưa làm
 
-Chưa có password grant, implicit, device code, `client_secret_post`/JWT client assertion, PKCE tắt được cho server cũ, audience/resource. Token chỉ refresh khi gửi request; kết nối WebSocket đang mở không tự đổi token. CLI dùng authorization code sẽ mở trình duyệt (không hợp CI): cần cờ chỉ dùng token đã lưu hoặc báo lỗi rõ. Token lưu dạng rõ trong `.trl/oauth2-tokens.json` (đã gitignore); cân nhắc DPAPI.
+Chưa có password grant, implicit, device code, `client_secret_post`/JWT client assertion, PKCE tắt được cho server cũ, audience/resource. Token chỉ refresh khi gửi request; kết nối WebSocket đang mở không tự đổi token. CLI mặc định không mở trình duyệt (chỉ dùng token đã lưu/refresh được, `--interactive` để cho phép); chưa có cách nạp token sẵn cho CI ngoài việc chép `.trl/oauth2-tokens.json`. Token lưu dạng rõ trong `.trl/oauth2-tokens.json` (đã gitignore); cân nhắc DPAPI.
 
 ## [Vừa] Script: API còn thiếu
 
@@ -45,7 +37,7 @@ Push/pull chỉ hỗ trợ HTTPS qua credential helper của máy (`git credenti
 
 ## [Thấp] Test UI cho cửa sổ chạy collection, git và đổi job tiến trình
 
-`RunnerViewModel`, `GitViewModel`, `ShellBrowserLauncher`/`ChildProcessJob.StartOutsideJob` (trình duyệt OAuth2 không bị giết khi đóng app) và việc editor WebSocket bắt kịp phiên đóng ngay sau khi kết nối chưa có test tự động vì project test không tham chiếu project WPF; hiện chỉ kiểm bằng snapshot/tay.
+`RunnerViewModel`, `GitViewModel` (hoãn dispose khi đang pull/push), `EnvironmentEditorViewModel`, hộp thoại xung đột file, `ShellBrowserLauncher`/`ChildProcessJob.StartOutsideJob` (trình duyệt OAuth2 không bị giết khi đóng app) và việc editor WebSocket bắt kịp phiên đóng ngay sau khi kết nối chưa có test tự động vì project test không tham chiếu project WPF; hiện chỉ kiểm bằng snapshot/tay.
 
 ## [Vừa] Export: environment và biến folder ở định dạng không có chỗ chứa
 
@@ -65,7 +57,7 @@ Kế hoạch mục 4 đã quy định thư mục nhưng chưa ghi gì vào đó;
 
 ## [Vừa] Màu tô cú pháp AvalonEdit theo theme
 
-Đang dùng định nghĩa `JavaScript` có sẵn: ở theme tối số và link màu xanh đậm, tương phản kém. Cần bộ màu JSON/XML riêng cho Light/Dark và đổi khi đổi theme.
+Đang dùng định nghĩa `JavaScript` có sẵn: ở theme tối số và link màu xanh đậm, tương phản kém. Cần bộ màu JSON/XML riêng cho Light/Dark và đổi khi đổi theme. Định nghĩa `Patch` (diff trong cửa sổ git và hộp thoại xung đột file) cũng vậy: dòng `---`/`+++` đỏ/xanh đậm khó đọc trên nền tối.
 
 ## [Thấp] Nhớ environment đang chọn theo workspace
 

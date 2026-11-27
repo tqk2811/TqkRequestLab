@@ -9,6 +9,7 @@ using TqkRequestLab.Automation.Models;
 using TqkRequestLab.Automation.OAuth2;
 using TqkRequestLab.Automation.OAuth2.Models;
 using TqkRequestLab.Automation.Scripting;
+using TqkRequestLab.Core.Helpers;
 using TqkRequestLab.Core.Models;
 using TqkRequestLab.Core.Variables;
 using TqkRequestLab.Core.Interfaces;
@@ -19,6 +20,7 @@ using TqkRequestLab.Protocols.Http.Sse;
 using TqkRequestLab.Protocols.Mcp;
 using TqkRequestLab.Protocols.WebSocket;
 using TqkRequestLab.Storage;
+using TqkRequestLab.Wpf.Enums;
 using TqkRequestLab.Wpf.Interfaces;
 using TqkRequestLab.Wpf.Localization;
 using TqkRequestLab.Wpf.Services;
@@ -56,6 +58,7 @@ public partial class MainViewModel : ObservableObject, IDisposable, IEditorHost
     private WorkspaceWatcher? _watcher;
     private CancellationTokenSource? _sendCts;
     private string? _lastRequestPath;
+    private bool _resolvingConflict;
 
     public MainViewModel(IDialogService dialogs, Dispatcher dispatcher, SettingsViewModel settings)
     {
@@ -125,14 +128,72 @@ public partial class MainViewModel : ObservableObject, IDisposable, IEditorHost
 
     private void OnExternalChange(IReadOnlyList<string> paths)
     {
-        if (_store is null) return;
-        if (Editor is { IsDirty: true } && paths.Any(p => string.Equals(p, Editor.Node.Path, StringComparison.OrdinalIgnoreCase)))
+        if (_store is null || _resolvingConflict) return; // hộp thoại xung đột đang mở: xử lý xong sẽ nạp lại cả cây
+        if (Editor is { IsDirty: true } editor && paths.Any(p => string.Equals(p, editor.Node.Path, StringComparison.OrdinalIgnoreCase)))
         {
-            StatusMessage = _loc["Status.ConflictUnsaved"];
+            ResolveConflict(editor);
             return;
         }
         Reload(SelectedNode?.Path);
         StatusMessage = _loc.Format("Status.Reloaded", paths.Count);
+    }
+
+    /// <summary>Request đang sửa (chưa lưu) bị đổi/xoá trên đĩa: hỏi giữ bản của tôi (ghi đè) hay nạp bản trên đĩa, có xem diff.</summary>
+    private void ResolveConflict(RequestEditorBase editor)
+    {
+        if (_store is null) return;
+        _resolvingConflict = true;
+        try
+        {
+            string path = editor.Node.Path;
+            bool deleted = !File.Exists(path);
+            string disk = deleted ? string.Empty : File.ReadAllText(path);
+            bool dirty = editor.IsDirty;
+            editor.ApplyToModel();
+            editor.IsDirty = dirty;
+            string mine = _store.RenderRequest(editor.Node.Request);
+            if (!deleted && LineDiff.Unified(disk, mine, "", "").Length == 0)
+            {
+                // Bản trên đĩa đã giống hệt bản đang sửa (vd pull đúng thay đổi này): không có gì để hỏi.
+                editor.IsDirty = false;
+                Reload(editor.Node.Path);
+                return;
+            }
+            string diff = LineDiff.Unified(disk, mine, _loc["Conflict.DiskLabel"], _loc["Conflict.MineLabel"]);
+            ConflictChoice choice = _dialogs.ResolveConflict(new ConflictViewModel(Path.GetFileName(path), diff, deleted));
+            if (choice == ConflictChoice.LoadDisk)
+            {
+                editor.IsDirty = false;
+                Reload(deleted ? null : path);
+                StatusMessage = _loc["Status.ConflictLoadedDisk"];
+            }
+            else
+            {
+                SaveCurrent();
+                Reload(path);
+                StatusMessage = _loc["Status.ConflictKeptMine"];
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            StatusMessage = _loc["Status.ConflictUnsaved"];
+        }
+        finally
+        {
+            _resolvingConflict = false;
+        }
+    }
+
+    [RelayCommand]
+    private void OpenEnvironments()
+    {
+        if (_store is null || _workspace is null) return;
+        SaveCurrent();
+        EnvironmentEditorViewModel editor = new(_store, _workspace, _dialogs);
+        _dialogs.ShowEnvironments(editor);
+        if (!editor.HasSaved) return;
+        Reload(SelectedNode?.Path);
+        StatusMessage = _loc["Env.Saved"];
     }
 
     [RelayCommand]

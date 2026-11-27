@@ -139,6 +139,58 @@ public class WorkspaceStore
         });
     }
 
+    /// <summary>
+    /// Đổi tên environment VÀ đổi tên file theo slug của tên mới (thêm hậu tố nếu trùng), để tên file luôn khớp tên hiển thị;
+    /// slug không đổi thì giữ file. Secret riêng của environment (theo tên) phải được chuyển ở phía gọi.
+    /// </summary>
+    public void RenameEnvironment(EnvironmentSettings environment, string newName)
+    {
+        string? oldPath = environment.FilePath;
+        environment.Name = newName;
+        string slug = SlugHelper.ToSlug(newName);
+        if (oldPath is not null && string.Equals(Path.GetFileNameWithoutExtension(oldPath), slug, StringComparison.OrdinalIgnoreCase))
+        {
+            SaveEnvironment(environment);
+            return;
+        }
+        environment.FilePath = null;
+        SaveEnvironment(environment);
+        if (oldPath is not null && !string.Equals(Path.GetFullPath(oldPath), Path.GetFullPath(environment.FilePath!), StringComparison.OrdinalIgnoreCase))
+            DeleteFile(oldPath);
+    }
+
+    /// <summary>Xoá file của environment (nếu đã lưu).</summary>
+    public void DeleteEnvironment(EnvironmentSettings environment)
+    {
+        if (environment.FilePath is { } path) DeleteFile(path);
+        environment.FilePath = null;
+    }
+
+    private void DeleteFile(string path)
+    {
+        if (!File.Exists(path)) return;
+        Files.RaiseFileWriting(path);
+        File.Delete(path);
+        Files.RaiseFileWritten(path);
+    }
+
+    /// <summary>Nội dung file YAML mà <see cref="SaveRequest"/> sẽ ghi cho <paramref name="request"/> (không đụng file thật), để so khác biệt.</summary>
+    public string RenderRequest(WorkspaceRequest request)
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "trl-render", Guid.NewGuid().ToString("N"));
+        try
+        {
+            string path = Path.Combine(dir, Path.GetFileName(request.FilePath));
+            GetCodec(request.Request).Write(path, request.Request);
+            return File.ReadAllText(path, System.Text.Encoding.UTF8);
+        }
+        finally
+        {
+            try { Directory.Delete(dir, true); }
+            catch (IOException) { }
+        }
+    }
+
     private SecretSettings LoadSecrets()
     {
         SecretsFile? file = TryRead<SecretsFile>(SecretsPath);

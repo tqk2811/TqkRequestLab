@@ -62,6 +62,8 @@
             <ComboBox DockPanel.Dock="Right" Width="125" Margin="6,6,0,6" ItemsSource="{Binding Settings.Themes}"
                       SelectedItem="{Binding Settings.SelectedTheme}" DisplayMemberPath="Label"
                       WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="{l:Loc App.Theme}" />
+            <Button DockPanel.Dock="Right" Margin="4,6,0,6" Content="{l:Loc App.Environments}" Command="{Binding OpenEnvironmentsCommand}"
+                    IsEnabled="{Binding HasWorkspace}" WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="{l:Loc App.EnvironmentsTooltip}" />
             <ComboBox DockPanel.Dock="Right" Width="170" Margin="6,6,0,6" ItemsSource="{Binding Environments}" SelectedItem="{Binding SelectedEnvironment}"
                       DisplayMemberPath="DisplayName" IsEnabled="{Binding HasWorkspace}"
                       WindowChrome.IsHitTestVisibleInChrome="True" ToolTip="{l:Loc App.Environment}" />

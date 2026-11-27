@@ -87,6 +87,7 @@ public partial class SnapshotRenderer
                 RenderMcp(window, vm, $"mcp-{theme.ToString().ToLowerInvariant()}-{lang}.png");
                 RenderStreaming(window, vm, theme.ToString().ToLowerInvariant(), lang);
                 RenderAdvanced(window, vm, workspace, theme.ToString().ToLowerInvariant(), lang);
+                RenderEditors(window, workspace, theme.ToString().ToLowerInvariant(), lang);
                 SelectHttp(window, vm);
 
                 PromptWindow prompt = new(LocalizationManager.Instance["Dialog.NewRequest"],

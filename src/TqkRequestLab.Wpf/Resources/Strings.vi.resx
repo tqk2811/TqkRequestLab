@@ -243,4 +243,39 @@
   <data name="Git.Pulled" xml:space="preserve"><value>Pull: {0}.</value></data>
   <data name="Git.Pushed" xml:space="preserve"><value>Đã push.</value></data>
   <data name="Git.Working" xml:space="preserve"><value>Đang chạy...</value></data>
+  <data name="App.Environments" xml:space="preserve"><value>Biến</value></data>
+  <data name="App.EnvironmentsTooltip" xml:space="preserve"><value>Sửa environment, biến workspace/folder và secret</value></data>
+  <data name="Env.Title" xml:space="preserve"><value>Environment và biến</value></data>
+  <data name="Env.Scopes" xml:space="preserve"><value>Phạm vi</value></data>
+  <data name="Env.WorkspaceScope" xml:space="preserve"><value>Workspace (mọi environment)</value></data>
+  <data name="Env.FolderScope" xml:space="preserve"><value>Folder: {0}</value></data>
+  <data name="Env.AddEnvironment" xml:space="preserve"><value>Thêm environment</value></data>
+  <data name="Env.RenameEnvironment" xml:space="preserve"><value>Đổi tên</value></data>
+  <data name="Env.DeleteEnvironment" xml:space="preserve"><value>Xoá</value></data>
+  <data name="Env.EnvironmentName" xml:space="preserve"><value>Tên environment:</value></data>
+  <data name="Env.AddVariable" xml:space="preserve"><value>Thêm biến</value></data>
+  <data name="Env.RemoveVariable" xml:space="preserve"><value>Xoá biến</value></data>
+  <data name="Env.ShowSecrets" xml:space="preserve"><value>Hiện giá trị secret</value></data>
+  <data name="Env.Secret" xml:space="preserve"><value>Secret</value></data>
+  <data name="Env.SecretTooltip" xml:space="preserve"><value>Lưu giá trị vào .secrets.local.yaml (git bỏ qua) thay vì file YAML được git theo dõi</value></data>
+  <data name="Env.Hint" xml:space="preserve"><value>Giá trị secret ghi vào .secrets.local.yaml (git bỏ qua); secret của workspace dùng cho mọi environment. Folder không có secret riêng. Đổi tên environment thì đổi luôn tên file. Dùng {{tên}} để tham chiếu biến.</value></data>
+  <data name="Env.Save" xml:space="preserve"><value>Lưu</value></data>
+  <data name="Env.Saved" xml:space="preserve"><value>Đã lưu biến.</value></data>
+  <data name="Env.ConfirmDelete" xml:space="preserve"><value>Xoá environment '{0}' cùng các secret của nó?</value></data>
+  <data name="Env.ConfirmDiscard" xml:space="preserve"><value>Bỏ các thay đổi chưa lưu?</value></data>
+  <data name="Env.ErrorDuplicateEnvironment" xml:space="preserve"><value>Đã có environment tên '{0}'.</value></data>
+  <data name="Env.ErrorEmptyEnvironment" xml:space="preserve"><value>Tên environment đang trống.</value></data>
+  <data name="Env.ErrorEmptyName" xml:space="preserve"><value>Có biến trong {0} có giá trị nhưng chưa có tên.</value></data>
+  <data name="Env.ErrorBadName" xml:space="preserve"><value>Tên biến '{0}' không được chứa dấu ngoặc nhọn.</value></data>
+  <data name="Env.ErrorDuplicateVariable" xml:space="preserve"><value>Biến '{0}' bị lặp trong {1}.</value></data>
+  <data name="Conflict.Title" xml:space="preserve"><value>File bị đổi trên đĩa</value></data>
+  <data name="Conflict.Message" xml:space="preserve"><value>'{0}' vừa bị đổi bên ngoài app trong khi bạn còn sửa chưa lưu. Giữ bản của bạn (ghi đè file) hay nạp bản trên đĩa (bỏ phần đang sửa)?</value></data>
+  <data name="Conflict.MessageDeleted" xml:space="preserve"><value>'{0}' vừa bị xoá bên ngoài app trong khi bạn còn sửa chưa lưu. Giữ bản của bạn (ghi lại file) hay bỏ phần đang sửa?</value></data>
+  <data name="Conflict.KeepMine" xml:space="preserve"><value>Giữ bản của tôi</value></data>
+  <data name="Conflict.LoadDisk" xml:space="preserve"><value>Nạp bản trên đĩa</value></data>
+  <data name="Conflict.ShowDiff" xml:space="preserve"><value>Xem khác biệt</value></data>
+  <data name="Conflict.DiskLabel" xml:space="preserve"><value>trên đĩa</value></data>
+  <data name="Conflict.MineLabel" xml:space="preserve"><value>bản đang sửa</value></data>
+  <data name="Status.ConflictKeptMine" xml:space="preserve"><value>Đã giữ bản đang sửa và ghi đè file trên đĩa.</value></data>
+  <data name="Status.ConflictLoadedDisk" xml:space="preserve"><value>Đã nạp bản trên đĩa; phần đang sửa bị bỏ.</value></data>
 </root>

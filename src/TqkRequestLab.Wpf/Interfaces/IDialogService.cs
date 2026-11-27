@@ -27,6 +27,15 @@ public interface IDialogService
     /// <summary>Mở cửa sổ git (không modal).</summary>
     void ShowGit(ViewModels.GitViewModel viewModel);
 
+    /// <summary>Mở cửa sổ sửa environment/biến/secret (modal); trả về khi cửa sổ đóng.</summary>
+    void ShowEnvironments(ViewModels.EnvironmentEditorViewModel viewModel);
+
+    /// <summary>Hỏi cách xử lý request đang sửa bị đổi trên đĩa (modal).</summary>
+    Enums.ConflictChoice ResolveConflict(ViewModels.ConflictViewModel viewModel);
+
+    /// <returns>true nếu người dùng chọn Có.</returns>
+    bool Confirm(string message);
+
     void ShowInfo(string message);
 
     void ShowError(string message);

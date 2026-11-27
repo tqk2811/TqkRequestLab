@@ -243,4 +243,39 @@
   <data name="Git.Pulled" xml:space="preserve"><value>Pull: {0}.</value></data>
   <data name="Git.Pushed" xml:space="preserve"><value>Pushed.</value></data>
   <data name="Git.Working" xml:space="preserve"><value>Working...</value></data>
+  <data name="App.Environments" xml:space="preserve"><value>Variables</value></data>
+  <data name="App.EnvironmentsTooltip" xml:space="preserve"><value>Edit environments, workspace/folder variables and secrets</value></data>
+  <data name="Env.Title" xml:space="preserve"><value>Environments and variables</value></data>
+  <data name="Env.Scopes" xml:space="preserve"><value>Scope</value></data>
+  <data name="Env.WorkspaceScope" xml:space="preserve"><value>Workspace (every environment)</value></data>
+  <data name="Env.FolderScope" xml:space="preserve"><value>Folder: {0}</value></data>
+  <data name="Env.AddEnvironment" xml:space="preserve"><value>New environment</value></data>
+  <data name="Env.RenameEnvironment" xml:space="preserve"><value>Rename</value></data>
+  <data name="Env.DeleteEnvironment" xml:space="preserve"><value>Delete</value></data>
+  <data name="Env.EnvironmentName" xml:space="preserve"><value>Environment name:</value></data>
+  <data name="Env.AddVariable" xml:space="preserve"><value>Add variable</value></data>
+  <data name="Env.RemoveVariable" xml:space="preserve"><value>Remove</value></data>
+  <data name="Env.ShowSecrets" xml:space="preserve"><value>Show secret values</value></data>
+  <data name="Env.Secret" xml:space="preserve"><value>Secret</value></data>
+  <data name="Env.SecretTooltip" xml:space="preserve"><value>Save the value in .secrets.local.yaml (git-ignored) instead of the tracked YAML file</value></data>
+  <data name="Env.Hint" xml:space="preserve"><value>Secret values go to .secrets.local.yaml, which git ignores; workspace secrets apply to every environment. Folders have no secrets of their own. Renaming an environment also renames its file. Use {{name}} to refer to a variable.</value></data>
+  <data name="Env.Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Env.Saved" xml:space="preserve"><value>Variables saved.</value></data>
+  <data name="Env.ConfirmDelete" xml:space="preserve"><value>Delete environment '{0}' and its secrets?</value></data>
+  <data name="Env.ConfirmDiscard" xml:space="preserve"><value>Discard the unsaved changes?</value></data>
+  <data name="Env.ErrorDuplicateEnvironment" xml:space="preserve"><value>An environment named '{0}' already exists.</value></data>
+  <data name="Env.ErrorEmptyEnvironment" xml:space="preserve"><value>Environment name is empty.</value></data>
+  <data name="Env.ErrorEmptyName" xml:space="preserve"><value>A variable in {0} has a value but no name.</value></data>
+  <data name="Env.ErrorBadName" xml:space="preserve"><value>Variable name '{0}' must not contain braces.</value></data>
+  <data name="Env.ErrorDuplicateVariable" xml:space="preserve"><value>Variable '{0}' appears twice in {1}.</value></data>
+  <data name="Conflict.Title" xml:space="preserve"><value>File changed on disk</value></data>
+  <data name="Conflict.Message" xml:space="preserve"><value>'{0}' was changed outside the app while you have unsaved edits. Keep yours (overwrite the file) or load the version on disk (discard your edits)?</value></data>
+  <data name="Conflict.MessageDeleted" xml:space="preserve"><value>'{0}' was deleted outside the app while you have unsaved edits. Keep yours (write the file again) or discard your edits?</value></data>
+  <data name="Conflict.KeepMine" xml:space="preserve"><value>Keep mine</value></data>
+  <data name="Conflict.LoadDisk" xml:space="preserve"><value>Load from disk</value></data>
+  <data name="Conflict.ShowDiff" xml:space="preserve"><value>Show differences</value></data>
+  <data name="Conflict.DiskLabel" xml:space="preserve"><value>on disk</value></data>
+  <data name="Conflict.MineLabel" xml:space="preserve"><value>my edits</value></data>
+  <data name="Status.ConflictKeptMine" xml:space="preserve"><value>Kept your edits and overwrote the file on disk.</value></data>
+  <data name="Status.ConflictLoadedDisk" xml:space="preserve"><value>Loaded the version on disk; your edits were discarded.</value></data>
 </root>

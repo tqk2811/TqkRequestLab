@@ -14,6 +14,9 @@ public class DialogService : IDialogService
         _owner = owner;
     }
 
+    /// <summary>Cửa sổ đang active của app (vd cửa sổ environment đang mở modal), để hộp thoại con hiện đè lên đúng nó.</summary>
+    private Window ActiveOwner => Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive) ?? _owner;
+
     public string? PickFolder(string title)
     {
         OpenFolderDialog dialog = new() { Title = title };
@@ -22,7 +25,7 @@ public class DialogService : IDialogService
 
     public string? Prompt(string title, string message, string defaultValue)
     {
-        PromptWindow window = new(title, message, defaultValue) { Owner = _owner };
+        PromptWindow window = new(title, message, defaultValue) { Owner = ActiveOwner };
         return window.ShowDialog() == true ? window.Value : null;
     }
 
@@ -50,9 +53,21 @@ public class DialogService : IDialogService
 
     public void ShowGit(ViewModels.GitViewModel viewModel) => new GitWindow(viewModel) { Owner = _owner }.Show();
 
+    public void ShowEnvironments(ViewModels.EnvironmentEditorViewModel viewModel) => new EnvironmentWindow(viewModel) { Owner = _owner }.ShowDialog();
+
+    public Enums.ConflictChoice ResolveConflict(ViewModels.ConflictViewModel viewModel)
+    {
+        ConflictWindow window = new(viewModel) { Owner = _owner };
+        window.ShowDialog();
+        return window.Choice;
+    }
+
+    public bool Confirm(string message)
+        => MessageBox.Show(ActiveOwner, message, "TqkRequestLab", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+
     public void ShowInfo(string message)
-        => MessageBox.Show(_owner, message, "TqkRequestLab", MessageBoxButton.OK, MessageBoxImage.Information);
+        => MessageBox.Show(ActiveOwner, message, "TqkRequestLab", MessageBoxButton.OK, MessageBoxImage.Information);
 
     public void ShowError(string message)
-        => MessageBox.Show(_owner, message, "TqkRequestLab", MessageBoxButton.OK, MessageBoxImage.Error);
+        => MessageBox.Show(ActiveOwner, message, "TqkRequestLab", MessageBoxButton.OK, MessageBoxImage.Error);
 }
