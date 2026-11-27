@@ -270,7 +270,7 @@ public partial class MainViewModel : ObservableObject, IDisposable, IEditorHost
         {
             RequestResult result = editor switch
             {
-                McpRequestEditorViewModel { Connection: { } live } => await _mcp.ExecuteAsync(context, live, _sendCts.Token),
+                McpRequestEditorViewModel mcp when mcp.Connection is not null => await SendMcpAsync(mcp, context, _sendCts.Token),
                 _ => await GetExecutor(editor.RequestModel).ExecuteAsync(context, _sendCts.Token),
             };
             Response = new ResponseViewModel(result);
@@ -293,6 +293,15 @@ public partial class MainViewModel : ObservableObject, IDisposable, IEditorHost
             _sendCts.Dispose();
             _sendCts = null;
         }
+    }
+
+    /// <summary>Dùng lại kết nối sống nếu cấu hình còn khớp lúc kết nối; không thì báo trong log và gửi bằng kết nối tạm.</summary>
+    private async Task<RequestResult> SendMcpAsync(McpRequestEditorViewModel editor, RequestExecutionContext context, CancellationToken cancellationToken)
+    {
+        McpConnection? live = editor.GetConnectionFor(McpConnection.Resolve(context));
+        if (live is null)
+            StreamLog.Add(new StreamMessageViewModel(new StreamMessage(TimeSpan.Zero, Core.Enums.StreamDirection.Info, _loc["Mcp.SettingsChanged"])));
+        return await _mcp.ExecuteAsync(context, live, cancellationToken);
     }
 
     private bool CanCancelSend() => IsSending;

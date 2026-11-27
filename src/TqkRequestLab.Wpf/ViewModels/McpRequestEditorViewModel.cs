@@ -65,6 +65,16 @@ public partial class McpRequestEditorViewModel : RequestEditorBase
     /// <summary>Kết nối đang mở (nếu có) để Send dùng lại thay vì mở tiến trình/phiên mới.</summary>
     public McpConnection? Connection { get; private set; }
 
+    /// <summary><see cref="McpConnection.ConnectionKey"/> của cấu hình lúc mở <see cref="Connection"/>.</summary>
+    private string? _connectionKey;
+
+    /// <summary>
+    /// Kết nối sống dùng được cho request đã thay biến <paramref name="resolved"/>; null nếu chưa kết nối hoặc cấu hình/environment
+    /// đã đổi từ lúc kết nối (khi đó Send mở kết nối tạm theo cấu hình mới).
+    /// </summary>
+    public McpConnection? GetConnectionFor(McpRequestItem resolved)
+        => Connection is not null && McpConnection.ConnectionKey(resolved) == _connectionKey ? Connection : null;
+
     [ObservableProperty] private McpTransportType _transport;
     [ObservableProperty] private string _command = string.Empty;
     [ObservableProperty] private string _argumentsText = string.Empty;
@@ -151,6 +161,7 @@ public partial class McpRequestEditorViewModel : RequestEditorBase
         {
             McpConnection connection = await McpConnection.ConnectAsync(resolved, _host.WorkspaceRoot, null, _connectCts.Token);
             Connection = connection;
+            _connectionKey = McpConnection.ConnectionKey(resolved);
             OnPropertyChanged(nameof(IsConnected));
             IReadOnlyList<McpToolInfo> tools = connection.SupportsTools ? await connection.ListToolsAsync(_connectCts.Token) : [];
             IReadOnlyList<McpResourceInfo> resources = await connection.ListResourcesAsync(_connectCts.Token);

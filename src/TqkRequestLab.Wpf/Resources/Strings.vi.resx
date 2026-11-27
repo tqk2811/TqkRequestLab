@@ -183,4 +183,5 @@
   <data name="Ws.SubprotocolsTooltip" xml:space="preserve"><value>Cách nhau bằng dấu phẩy, theo thứ tự ưu tiên</value></data>
   <data name="Ws.ClearLog" xml:space="preserve"><value>Xoá</value></data>
   <data name="Ws.Log" xml:space="preserve"><value>Tin nhắn</value></data>
+  <data name="Mcp.SettingsChanged" xml:space="preserve"><value>Cấu hình kết nối hoặc environment đã đổi từ lúc Kết nối; gửi bằng kết nối tạm. Bấm Kết nối lại để dùng lại kết nối.</value></data>
 </root>

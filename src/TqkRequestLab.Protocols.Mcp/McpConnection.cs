@@ -169,5 +169,18 @@ public sealed class McpConnection : IAsyncDisposable
         return r;
     }
 
+    /// <summary>
+    /// Khoá so sánh cấu hình kết nối của một request đã thay biến (transport, lệnh, đối số, thư mục, biến môi trường, url, header).
+    /// Hai request cùng khoá dùng chung được một kết nối; thao tác/đích/đối số tool không tính.
+    /// </summary>
+    public static string ConnectionKey(McpRequestItem resolved)
+    {
+        static string Dict(Dictionary<string, string> d)
+            => string.Join("\u0001", d.OrderBy(x => x.Key, StringComparer.Ordinal).Select(x => x.Key + "=" + x.Value));
+        return resolved.Transport == McpTransportType.Stdio
+            ? string.Join("\u0000", "stdio", resolved.Command, string.Join("\u0001", resolved.Arguments), resolved.WorkingDirectory ?? "", Dict(resolved.EnvironmentVariables))
+            : string.Join("\u0000", "http", resolved.Url, Dict(resolved.Headers));
+    }
+
     public ValueTask DisposeAsync() => _client.DisposeAsync();
 }

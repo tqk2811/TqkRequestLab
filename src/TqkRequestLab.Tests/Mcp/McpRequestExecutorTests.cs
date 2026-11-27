@@ -188,4 +188,20 @@ public class McpRequestExecutorTests
 
         Assert.NotNull(result.Error);
     }
+
+    [Fact]
+    public void ConnectionKey_ChangesWithConnectionSettings_NotWithOperation()
+    {
+        McpRequestItem a = Stdio(McpOperation.ListTools);
+        McpRequestItem sameConnection = Stdio(McpOperation.CallTool, "echo", "{\"text\":\"x\"}");
+        McpRequestItem otherEnv = Stdio(McpOperation.ListTools);
+        otherEnv.EnvironmentVariables["TOKEN"] = "new";
+        McpRequestItem http1 = new() { Name = "h", Transport = McpTransportType.Http, Url = "http://x/mcp", Headers = { ["Authorization"] = "Bearer 1" } };
+        McpRequestItem http2 = (McpRequestItem)http1.Clone();
+        http2.Headers["Authorization"] = "Bearer 2";
+
+        Assert.Equal(McpConnection.ConnectionKey(a), McpConnection.ConnectionKey(sameConnection));
+        Assert.NotEqual(McpConnection.ConnectionKey(a), McpConnection.ConnectionKey(otherEnv));
+        Assert.NotEqual(McpConnection.ConnectionKey(http1), McpConnection.ConnectionKey(http2));
+    }
 }

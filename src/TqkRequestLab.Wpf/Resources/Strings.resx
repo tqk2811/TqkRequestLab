@@ -183,4 +183,5 @@
   <data name="Ws.SubprotocolsTooltip" xml:space="preserve"><value>Comma-separated, in order of preference</value></data>
   <data name="Ws.ClearLog" xml:space="preserve"><value>Clear</value></data>
   <data name="Ws.Log" xml:space="preserve"><value>Messages</value></data>
+  <data name="Mcp.SettingsChanged" xml:space="preserve"><value>Connection settings or environment changed since Connect; sending over a temporary connection. Connect again to reuse it.</value></data>
 </root>
