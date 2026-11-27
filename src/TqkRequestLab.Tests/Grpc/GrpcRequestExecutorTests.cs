@@ -273,4 +273,21 @@ public class GrpcRequestExecutorTests
         Assert.Equal(3, back.Big);
         Assert.Equal([100], back.Values);
     }
+
+    [Fact]
+    public void ProtoFileLoader_RejectsRelativePathOutsideImportPath()
+    {
+        using TempDirectory dir = new();
+        const string proto = "syntax = \"proto3\";\npackage t;\nmessage M { string a = 1; }\nservice S { rpc Do (M) returns (M); }\n";
+        dir.Write("protos/in.proto", proto);
+        dir.Write("outside.proto", proto);
+        ProtoFileLoader loader = new(dir.Combine("protos"));
+
+        Assert.NotNull(loader.Load(["in.proto"]).FindMethod("t.S", "Do"));
+        foreach (string bad in new[] { "../outside.proto", "sub/../../outside.proto", "..\\outside.proto" })
+        {
+            GrpcSchemaException ex = Assert.Throws<GrpcSchemaException>(() => loader.Load([bad]));
+            Assert.Contains("outside", ex.Message);
+        }
+    }
 }

@@ -57,9 +57,10 @@ public class ProtoFileLoader
 
     private string ToRelative(string file)
     {
-        if (!Path.IsPathRooted(file)) return file.Replace('\\', '/');
-        string rel = Path.GetRelativePath(ImportPath, file);
-        if (rel.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(rel))
+        // Cả đường dẫn tương đối cũng chuẩn hoá rồi kiểm: "../x.proto" từ file workspace không được đọc file ngoài thư mục protos.
+        string full = Path.GetFullPath(Path.Combine(ImportPath, file.Replace('\\', '/')));
+        string rel = Path.GetRelativePath(ImportPath, full);
+        if (rel == ".." || rel.StartsWith("../", StringComparison.Ordinal) || rel.StartsWith("..\\", StringComparison.Ordinal) || Path.IsPathRooted(rel))
             throw new GrpcSchemaException($"Proto file '{file}' is outside import path '{ImportPath}'.");
         return rel.Replace('\\', '/');
     }
