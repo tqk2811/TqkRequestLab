@@ -8,6 +8,7 @@ using TqkRequestLab.Importers;
 using TqkRequestLab.Importers.Curl;
 using TqkRequestLab.Importers.Interfaces;
 using TqkRequestLab.Importers.Models;
+using TqkRequestLab.Wpf.Helpers;
 
 namespace TqkRequestLab.Wpf.ViewModels;
 
@@ -51,16 +52,16 @@ public partial class MainViewModel
     private void ImportContent(string content, string? sourceName)
     {
         if (_store is null || _workspace is null || TargetFolder is not { } target) return;
-        ICollectionImporter? importer = _formats.Detect(content);
-        if (importer is null)
-        {
-            _dialogs.ShowError(_loc["Error.ImportUnknownFormat"]);
-            return;
-        }
-
         SaveCurrent();
         try
         {
+            // Detect cũng chạy code phân tích của từng importer nên phải nằm trong try.
+            ICollectionImporter? importer = _formats.Detect(content);
+            if (importer is null)
+            {
+                _dialogs.ShowError(_loc["Error.ImportUnknownFormat"]);
+                return;
+            }
             ImportedCollection collection = importer.Read(content, sourceName);
             string? select;
             if (importer is CurlImporter)
@@ -85,8 +86,9 @@ public partial class MainViewModel
                 notes.Add(_loc["Dialog.ImportWarnings"] + Environment.NewLine + string.Join(Environment.NewLine, collection.Warnings.Distinct().Take(20)));
             if (notes.Count > 0) _dialogs.ShowInfo(string.Join(Environment.NewLine + Environment.NewLine, notes));
         }
-        catch (Exception ex) when (ex is ImportException or IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (!ExceptionHelper.IsFatal(ex))
         {
+            // Nội dung nhập từ ngoài có thể làm thư viện phân tích ném đủ loại lỗi; báo người dùng thay vì sập app.
             _dialogs.ShowError(_loc.Format("Error.Import", ex.Message));
         }
     }

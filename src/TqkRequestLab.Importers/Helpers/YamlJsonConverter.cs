@@ -25,6 +25,11 @@ public static class YamlJsonConverter
         {
             throw new ImportException("Invalid YAML: " + ex.Message, ex);
         }
+        catch (ArgumentException ex)
+        {
+            // JsonObject ném khi hai khoá YAML khác nhau (vd khoá phức hợp) ra cùng một chuỗi.
+            throw new ImportException("Unsupported YAML (duplicate keys after conversion): " + ex.Message, ex);
+        }
     }
 
     /// <summary>Mọi scalar thành chuỗi (YAML không phân biệt kiểu khi đọc không schema).</summary>

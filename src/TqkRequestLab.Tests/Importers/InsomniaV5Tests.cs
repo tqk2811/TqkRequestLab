@@ -1,6 +1,7 @@
 using TqkRequestLab.Core.Enums;
 using TqkRequestLab.Core.Models;
 using TqkRequestLab.Importers;
+using TqkRequestLab.Importers.Helpers;
 using TqkRequestLab.Importers.Insomnia;
 using TqkRequestLab.Importers.Models;
 
@@ -123,6 +124,15 @@ public class InsomniaV5Tests
         Assert.Equal("main", back.Root.Folders[0].Settings.Variables["shop"]);
         Assert.Equal(original.Root.EnumerateRequests().Select(x => (x.Name, x.Method, x.Url, x.Body.Type, x.Body.Content, x.Auth.Type)),
             back.Root.EnumerateRequests().Select(x => (x.Name, x.Method, x.Url, x.Body.Type, x.Body.Content, x.Auth.Type)));
+    }
+
+    [Fact]
+    public void DuplicateYamlKeys_ThrowImportException_NotArgumentException()
+    {
+        // Hai khoá phức hợp khác nhau trong YAML nhưng cùng chuỗi khi đổi sang khoá JSON.
+        const string yaml = "type: collection.insomnia.rest/5.0\n? [a]\n: 1\n? [b]\n: 2\n";
+        Assert.Throws<ImportException>(() => YamlJsonConverter.Parse(yaml));
+        Assert.Throws<ImportException>(() => new InsomniaV5Importer().Read(yaml));
     }
 
     [Fact]

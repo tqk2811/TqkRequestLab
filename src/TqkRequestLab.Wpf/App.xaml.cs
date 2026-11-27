@@ -17,6 +17,7 @@ public partial class App : Application
     {
         base.OnStartup(e);
         ShiftWheelScrollHelper.Register();
+        DispatcherUnhandledException += OnDispatcherUnhandledException;
 
         if (e.Args.Length >= 2 && e.Args[0] == SnapshotRenderer.Switch)
         {
@@ -46,6 +47,15 @@ public partial class App : Application
         // Đối số đầu tiên (nếu có) là thư mục workspace cần mở; không có thì mở lại workspace gần nhất.
         string? path = e.Args.Length > 0 ? e.Args[0] : settings.LastWorkspace;
         if (!string.IsNullOrEmpty(path) && Directory.Exists(path)) window.OpenWorkspace(path);
+    }
+
+    /// <summary>Lỗi không lường trước trên UI thread: báo người dùng và chạy tiếp thay vì đóng app (trừ lỗi nghiêm trọng).</summary>
+    private void OnDispatcherUnhandledException(object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)
+    {
+        if (ExceptionHelper.IsFatal(e.Exception)) return;
+        e.Handled = true;
+        MessageBox.Show(MainWindow, LocalizationManager.Instance.Format("Error.Unexpected", e.Exception.Message),
+            "TqkRequestLab", MessageBoxButton.OK, MessageBoxImage.Error);
     }
 
     protected override void OnExit(ExitEventArgs e)

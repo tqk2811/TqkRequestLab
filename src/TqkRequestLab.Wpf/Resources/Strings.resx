@@ -140,4 +140,5 @@
   <data name="Mcp.Environment" xml:space="preserve"><value>Environment variables</value></data>
   <data name="Mcp.SettingsHint" xml:space="preserve"><value>Variables {{name}} work in every field. A relative working directory is resolved from the workspace folder.</value></data>
   <data name="Dialog.ImportSecretsMoved" xml:space="preserve"><value>Moved sensitive values to .secrets.local.yaml (not committed to git) and replaced them with variables: {0}</value></data>
+  <data name="Error.Unexpected" xml:space="preserve"><value>Unexpected error: {0}</value></data>
 </root>
