@@ -229,4 +229,41 @@ public class OAuth2RobustnessTests
         Assert.Equal(200, second.Result.StatusCode);
         Assert.Equal(2, server.TokenRequests);
     }
+
+    private sealed class Always401 : TqkRequestLab.Core.Interfaces.IRequestExecutor
+    {
+        public string Kind => "sse";
+
+        public int Calls;
+
+        public Task<RequestResult> ExecuteAsync(RequestExecutionContext context, CancellationToken cancellationToken = default)
+        {
+            Calls++;
+            return Task.FromResult(new RequestResult { StatusCode = 401 });
+        }
+    }
+
+    [Fact]
+    public async Task Pipeline_On401_DoesNotRetryStreams()
+    {
+        await using OAuth2TestServer server = await OAuth2TestServer.StartAsync();
+        using TempDirectory dir = new();
+        using HttpClient http = new();
+        OAuth2Client client = new(http, FileOAuth2TokenStore.ForWorkspace(dir.Path), new ThrowingBrowser());
+        Always401 executor = new();
+        RequestPipeline pipeline = new(_ => executor, new ScriptRunner(), new OAuth2RequestAuthorizer(client));
+        AuthSettings auth = new()
+        {
+            Type = AuthType.OAuth2,
+            GrantType = OAuth2GrantType.ClientCredentials,
+            TokenUrl = "{{base}}/token",
+            ClientId = OAuth2TestServer.ClientId,
+            ClientSecret = OAuth2TestServer.ClientSecret,
+        };
+
+        await pipeline.RunAsync(new RequestExecutionContext(new SseRequestItem { Name = "s", Url = "{{base}}/api", Auth = auth }, Vars(server.Address)), new Dictionary<string, string>());
+
+        Assert.Equal(1, executor.Calls);
+        Assert.Equal(1, server.TokenRequests);
+    }
 }

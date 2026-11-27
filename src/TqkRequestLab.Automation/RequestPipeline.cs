@@ -58,7 +58,9 @@ public class RequestPipeline
         }
 
         RequestResult result = await SendAsync(context, send, cancellationToken);
-        if (authorization is not null && result.StatusCode == 401)
+        // Chỉ thử lại với request một lượt (HTTP, GraphQL): kết nối sống do phía gọi đưa vào (send) không gắn lại token được,
+        // còn stream (SSE, WebSocket) đã đẩy tin qua OnMessage, gửi lại sẽ ghi log hai lần.
+        if (authorization is not null && result.StatusCode == 401 && send is null && request is HttpRequestItem or GraphQlRequestItem)
         {
             // Token bị thu hồi trước hạn: bỏ token cache, refresh/xin mới rồi gửi lại đúng một lần.
             try
