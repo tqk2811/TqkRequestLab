@@ -121,6 +121,27 @@ public class GitRepositoryServiceTests
     }
 
     [Fact]
+    public void Commit_StagedRename_RemovesOldPath()
+    {
+        using TempDirectory dir = new();
+        Repository.Init(dir.Path);
+        Configure(dir.Path);
+        dir.Write("old.txt", "same content here, line 1, line 2");
+        using GitRepositoryService git = GitRepositoryService.TryOpen(dir.Path)!;
+        git.Commit("first", ["old.txt"]);
+        using (Repository r = new(dir.Path)) Commands.Move(r, "old.txt", "new.txt");
+
+        string? renamed = git.GetChanges().Select(c => c.Path).SingleOrDefault();
+        Assert.Equal("new.txt", renamed);
+        git.Commit("rename", [renamed!]);
+
+        using Repository repo = new(dir.Path);
+        Assert.Null(repo.Head.Tip["old.txt"]);
+        Assert.NotNull(repo.Head.Tip["new.txt"]);
+        Assert.Empty(git.GetChanges());
+    }
+
+    [Fact]
     public void Commit_DeletedFile_RemovesIt()
     {
         using TempDirectory dir = new();

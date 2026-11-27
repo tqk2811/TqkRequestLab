@@ -84,6 +84,17 @@ public sealed class GitRepositoryService : IDisposable
         if (list.FirstOrDefault(p => _repo.RetrieveStatus(p).HasFlag(FileStatus.Conflicted)) is { } conflicted)
             throw new GitException($"'{conflicted}' has merge conflicts; resolve them outside the app first.");
 
+        // Rename (đã stage hoặc phát hiện trong working tree) hiện một dòng theo tên mới: kéo theo tên cũ để commit xoá nó,
+        // không thì commit chỉ thêm file mới và giữ file cũ.
+        StatusOptions options = new() { IncludeUntracked = true, RecurseUntrackedDirs = true, DetectRenamesInIndex = true, DetectRenamesInWorkDir = true };
+        HashSet<string> selected = new(list, StringComparer.Ordinal);
+        foreach (StatusEntry e in _repo.RetrieveStatus(options))
+        {
+            if (!selected.Contains(e.FilePath)) continue;
+            foreach (string? old in new[] { e.HeadToIndexRenameDetails?.OldFilePath, e.IndexToWorkDirRenameDetails?.OldFilePath })
+                if (old is not null && selected.Add(old)) list.Add(old);
+        }
+
         Commands.Stage(_repo, list);
         Commit? parent = _repo.Head.Tip;
         TreeDefinition definition = parent is null ? new TreeDefinition() : TreeDefinition.From(parent.Tree);
