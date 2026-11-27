@@ -23,6 +23,7 @@ public partial class SettingsViewModel : ObservableObject
         Languages = [new OptionItem<string>("en", "Language.en"), new OptionItem<string>("vi", "Language.vi")];
         _selectedTheme = Themes.First(t => t.Value == settings.Theme);
         _selectedLanguage = Languages.FirstOrDefault(l => l.Value == settings.Language) ?? Languages[0];
+        _copyCurlIncludeSecrets = settings.CopyCurlIncludeSecrets;
     }
 
     public IReadOnlyList<OptionItem<AppTheme>> Themes { get; }
@@ -31,6 +32,13 @@ public partial class SettingsViewModel : ObservableObject
 
     [ObservableProperty] private OptionItem<AppTheme> _selectedTheme;
     [ObservableProperty] private OptionItem<string> _selectedLanguage;
+    [ObservableProperty] private bool _copyCurlIncludeSecrets;
+
+    partial void OnCopyCurlIncludeSecretsChanged(bool value)
+    {
+        _settings.CopyCurlIncludeSecrets = value;
+        _store.Save(_settings);
+    }
 
     partial void OnSelectedThemeChanged(OptionItem<AppTheme> value)
     {

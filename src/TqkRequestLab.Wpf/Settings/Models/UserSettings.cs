@@ -12,4 +12,7 @@ public class UserSettings
 
     /// <summary>Workspace mở gần nhất, tự mở lại khi khởi động.</summary>
     public string? LastWorkspace { get; set; }
+
+    /// <summary>Copy as cURL có thay giá trị thật của biến secret không; mặc định giữ <c>{{tên}}</c> để không lộ ra clipboard.</summary>
+    public bool CopyCurlIncludeSecrets { get; set; }
 }

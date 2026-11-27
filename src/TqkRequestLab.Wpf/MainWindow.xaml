@@ -28,6 +28,9 @@
                             Visibility="{Binding IsDirty, Converter={StaticResource BoolToVisibility}}">
                         <TextBlock Text="{l:Loc Editor.Unsaved}" Foreground="White" FontSize="11" />
                     </Border>
+                    <CheckBox DockPanel.Dock="Right" Margin="8,0,0,0" Content="{l:Loc Editor.CurlIncludeSecrets}" ToolTip="{l:Loc Editor.CurlIncludeSecretsTooltip}"
+                              Foreground="{DynamicResource Brush.TextMuted}"
+                              IsChecked="{Binding DataContext.Settings.CopyCurlIncludeSecrets, RelativeSource={RelativeSource AncestorType=Window}}" />
                     <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" FontSize="15" FontWeight="SemiBold"
                              BorderThickness="0" Background="Transparent" Padding="0,4" />
                 </DockPanel>

@@ -24,7 +24,9 @@ public class RequestContextBuilder
     /// <param name="request">Model đang sửa (có thể chưa lưu); không bị thay đổi.</param>
     /// <param name="folder">Folder chứa request (để lấy phần kế thừa).</param>
     /// <param name="environment">null nếu không chọn environment.</param>
-    public RequestExecutionContext Build(RequestItem request, WorkspaceFolder folder, EnvironmentSettings? environment)
+    /// <param name="includeSecrets">false thì không lấy giá trị từ <c>.secrets.local.yaml</c>: biến chỉ có ở đó giữ nguyên <c>{{tên}}</c>
+    /// (dùng khi chép request ra ngoài, vd Copy as cURL).</param>
+    public RequestExecutionContext Build(RequestItem request, WorkspaceFolder folder, EnvironmentSettings? environment, bool includeSecrets = true)
     {
         RequestItem effective = request.Clone();
         IReadOnlyList<WorkspaceFolder> chain = folder.GetAncestorsFromRoot();
@@ -34,22 +36,23 @@ public class RequestContextBuilder
             http.Headers = MergeHeaders(chain, http.Headers);
             http.Auth = ResolveAuth(chain, http.Auth);
         }
-
         else if (effective is McpRequestItem mcp)
         {
             mcp.Headers = MergeHeaders(chain, mcp.Headers);
         }
 
-        return new RequestExecutionContext(effective, CreateResolver(request, chain, environment)) { WorkspaceRoot = _workspace.RootPath };
+        return new RequestExecutionContext(effective, CreateResolver(request, chain, environment, includeSecrets)) { WorkspaceRoot = _workspace.RootPath };
     }
 
-    public VariableResolver CreateResolver(RequestItem? request, IReadOnlyList<WorkspaceFolder> chainFromRoot, EnvironmentSettings? environment)
+    public VariableResolver CreateResolver(RequestItem? request, IReadOnlyList<WorkspaceFolder> chainFromRoot, EnvironmentSettings? environment,
+        bool includeSecrets = true)
     {
         List<IReadOnlyDictionary<string, string>> scopes = new();
         if (request is not null) scopes.Add(request.Variables);
         for (int i = chainFromRoot.Count - 1; i >= 0; i--) scopes.Add(chainFromRoot[i].Settings.Variables);
         if (environment is not null) scopes.Add(environment.Variables);
         scopes.Add(_workspace.Settings.Variables);
+        if (!includeSecrets) return new VariableResolver(scopes);
         if (environment is not null && _workspace.Secrets.Environments.TryGetValue(environment.Name, out Dictionary<string, string>? envSecrets))
             scopes.Add(envSecrets);
         scopes.Add(_workspace.Secrets.Variables);
