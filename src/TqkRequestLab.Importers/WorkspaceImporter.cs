@@ -26,7 +26,7 @@ public class WorkspaceImporter
     public WorkspaceFolder Import(Workspace workspace, WorkspaceFolder target, ImportedCollection collection)
     {
         // Tách secret ở một chỗ chung cho mọi định dạng (Insomnia, .http, OpenAPI... không tự gọi); gọi lại trên collection đã tách là vô hại.
-        new SecretExtractor(collection).Apply();
+        new SecretExtractor(collection, WorkspacePublicNames(workspace)).Apply();
         SaveSecrets(workspace, collection);
         WorkspaceFolder folder = WriteFolder(target, collection.Root);
         foreach (EnvironmentSettings env in collection.Environments)
@@ -58,11 +58,15 @@ public class WorkspaceImporter
     {
         if (collection.Secrets.Count == 0 && collection.EnvironmentSecrets.Count == 0) return;
         Dictionary<string, string> target = workspace.Secrets.Variables;
+        // Secret xếp cuối khi thay biến: tên trùng biến công khai (workspace, environment, collection) sẽ bị che, phải đổi tên.
+        HashSet<string> reserved = WorkspacePublicNames(workspace);
+        reserved.UnionWith(SecretExtractor.CollectPublicNames(collection));
         foreach ((string name, string value) in collection.Secrets.ToList())
         {
-            if (target.TryGetValue(name, out string? current) && current != value)
+            if (reserved.Contains(name) || (target.TryGetValue(name, out string? current) && current != value))
             {
-                string renamed = target.FirstOrDefault(kv => kv.Value == value).Key ?? UniqueName(target, collection.Secrets, name);
+                string renamed = target.FirstOrDefault(kv => kv.Value == value && !reserved.Contains(kv.Key)).Key
+                    ?? UniqueName(target, collection.Secrets, reserved, name);
                 RenameVariable(collection.Root, name, renamed);
                 collection.Secrets.Remove(name);
                 collection.Secrets[renamed] = value;
@@ -82,11 +86,19 @@ public class WorkspaceImporter
         _store.SaveSecrets(workspace.Secrets);
     }
 
-    private static string UniqueName(Dictionary<string, string> a, Dictionary<string, string> b, string baseName)
+    private static string UniqueName(Dictionary<string, string> a, Dictionary<string, string> b, HashSet<string> reserved, string baseName)
     {
         string name = baseName;
-        for (int i = 2; a.ContainsKey(name) || b.ContainsKey(name); i++) name = baseName + i;
+        for (int i = 2; a.ContainsKey(name) || b.ContainsKey(name) || reserved.Contains(name); i++) name = baseName + i;
         return name;
+    }
+
+    /// <summary>Tên biến công khai đã có trong workspace: biến workspace và biến của mọi environment.</summary>
+    private static HashSet<string> WorkspacePublicNames(Workspace workspace)
+    {
+        HashSet<string> names = new(workspace.Settings.Variables.Keys);
+        foreach (EnvironmentSettings env in workspace.Environments) names.UnionWith(env.Variables.Keys);
+        return names;
     }
 
     /// <summary>Đổi <c>{{old}}</c> thành <c>{{new}}</c> ở những chỗ <see cref="Helpers.SecretExtractor"/> có thể đặt biến (auth, header).</summary>

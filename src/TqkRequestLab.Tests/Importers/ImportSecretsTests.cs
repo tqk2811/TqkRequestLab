@@ -132,4 +132,29 @@ public class ImportSecretsTests
         foreach (string file in Directory.EnumerateFiles(dir.Path, "*.yaml", SearchOption.AllDirectories))
             if (!file.EndsWith(WorkspaceLayout.SecretsFile)) Assert.DoesNotContain("insomnia-live-token", File.ReadAllText(file));
     }
+
+    [Fact]
+    public void Import_SecretName_NeverShadowedByPublicVariable()
+    {
+        using TempDirectory dir = new();
+        WorkspaceStore store = new(dir.Path);
+        store.Initialize("W");
+        Workspace ws = store.Load();
+        ws.Settings.Variables["password"] = "workspace-public";
+        store.SaveSettings(ws.Settings);
+        store.SaveEnvironment(new EnvironmentSettings { Name = "dev", Variables = { ["cookie"] = "env-public" } });
+        ws = store.Load();
+
+        ImportedCollection c = new CurlImporter().Read("curl -b 'sid=1' -u bob:pw https://api.test/b");
+        c.Root.Settings.Variables["password2"] = "folder-public";
+        new WorkspaceImporter(store).Import(ws, ws.Requests, c);
+
+        Workspace loaded = store.Load();
+        WorkspaceRequest wr = Assert.Single(loaded.EnumerateRequests());
+        HttpRequestItem r = (HttpRequestItem)wr.Request;
+        EnvironmentSettings dev = loaded.Environments.Single();
+        Core.Variables.VariableResolver resolver = new Core.Variables.RequestContextBuilder(loaded).CreateResolver(r, wr.Parent.GetAncestorsFromRoot(), dev);
+        Assert.Equal("sid=1", resolver.Resolve(r.Headers["Cookie"]));
+        Assert.Equal("pw", resolver.Resolve(r.Auth.Password!));
+    }
 }

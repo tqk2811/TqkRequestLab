@@ -8,6 +8,8 @@ namespace TqkRequestLab.Importers.Helpers;
 /// Tách giá trị nhạy cảm khỏi request/folder vừa nhập vào <see cref="ImportedCollection.Secrets"/>, thay bằng <c>{{tên}}</c>:
 /// mật khẩu Basic, token Bearer, giá trị API key, header <c>Authorization</c>/<c>Proxy-Authorization</c>/<c>Cookie</c>.
 /// Giá trị đã là biến (có <c>{{</c>) thì giữ nguyên. Cùng một giá trị dùng chung một biến.
+/// Tên biến secret tránh mọi tên biến công khai (folder/request/environment của collection và tên phía gọi đưa vào),
+/// vì secret xếp cuối trong thứ tự thay biến nên biến công khai cùng tên sẽ che mất nó.
 /// </summary>
 internal class SecretExtractor
 {
@@ -19,10 +21,29 @@ internal class SecretExtractor
     ];
 
     private readonly ImportedCollection _collection;
+    private readonly HashSet<string> _reserved;
 
-    public SecretExtractor(ImportedCollection collection)
+    /// <param name="reservedNames">Tên biến công khai đã có ở nơi nhận (workspace, environment hiện có).</param>
+    public SecretExtractor(ImportedCollection collection, IEnumerable<string>? reservedNames = null)
     {
         _collection = collection;
+        _reserved = CollectPublicNames(collection);
+        if (reservedNames is not null) _reserved.UnionWith(reservedNames);
+    }
+
+    /// <summary>Tên biến công khai trong collection: biến folder, biến request, biến environment.</summary>
+    public static HashSet<string> CollectPublicNames(ImportedCollection collection)
+    {
+        HashSet<string> names = new();
+        void Walk(ImportedFolder f)
+        {
+            names.UnionWith(f.Settings.Variables.Keys);
+            foreach (HttpRequestItem r in f.Requests) names.UnionWith(r.Variables.Keys);
+            foreach (ImportedFolder sub in f.Folders) Walk(sub);
+        }
+        Walk(collection.Root);
+        foreach (EnvironmentSettings env in collection.Environments) names.UnionWith(env.Variables.Keys);
+        return names;
     }
 
     public void Apply() => Walk(_collection.Root);
@@ -61,7 +82,7 @@ internal class SecretExtractor
         string? existing = _collection.Secrets.FirstOrDefault(kv => kv.Value == value).Key;
         if (existing is not null) return "{{" + existing + "}}";
         string name = baseName;
-        for (int i = 2; _collection.Secrets.ContainsKey(name); i++) name = baseName + i;
+        for (int i = 2; _collection.Secrets.ContainsKey(name) || _reserved.Contains(name); i++) name = baseName + i;
         _collection.Secrets[name] = value;
         return "{{" + name + "}}";
     }
