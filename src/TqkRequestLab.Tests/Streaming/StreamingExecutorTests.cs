@@ -66,6 +66,29 @@ public class StreamingExecutorTests
     }
 
     [Fact]
+    public async Task GraphQl_ResolvesVariablesOnlyOnce()
+    {
+        await using StreamingTestServer server = await StreamingTestServer.StartAsync();
+        using HttpRequestExecutor http = new();
+        GraphQlRequestExecutor executor = new(http);
+        // Biến tự tham chiếu: một lượt thay dừng ở MaxDepth và để lại "{{loop}}"; lượt thứ hai sẽ nở thêm.
+        Dictionary<string, string> vars = new() { ["loop"] = "x{{loop}}" };
+        string once = new VariableResolver([vars]).Resolve("{{loop}}");
+
+        RequestResult r = await executor.ExecuteAsync(Context(new GraphQlRequestItem
+        {
+            Name = "g",
+            Url = server.Address + "/graphql",
+            Query = "query Q { echo }",
+            VariablesJson = "{\"name\": \"{{loop}}\"}",
+        }, vars));
+
+        Assert.True(r.IsSuccess, r.Error);
+        using JsonDocument doc = JsonDocument.Parse(r.Body);
+        Assert.Equal(once, doc.RootElement.GetProperty("data").GetProperty("echo").GetString());
+    }
+
+    [Fact]
     public async Task GraphQl_SendsQueryVariablesAndOperationName()
     {
         await using StreamingTestServer server = await StreamingTestServer.StartAsync();

@@ -47,7 +47,7 @@ public class HttpRequestMessageBuilder
     private HttpContent? BuildContent(RequestBody body, Dictionary<string, string> headers)
     {
         if (body.Type == BodyType.None) return null;
-        string text = _variables.Resolve(body.Content);
+        string text = body.IsResolved ? body.Content ?? string.Empty : _variables.Resolve(body.Content);
         string? contentType = headers.Remove("Content-Type", out string? ct) ? ct : null;
 
         HttpContent content;

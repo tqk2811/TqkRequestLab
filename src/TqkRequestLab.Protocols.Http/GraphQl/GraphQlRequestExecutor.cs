@@ -59,8 +59,8 @@ public sealed class GraphQlRequestExecutor : IRequestExecutor
             variables.Resolve(request.VariablesJson),
             request.OperationName is null ? null : variables.Resolve(request.OperationName));
         HttpRequestItem http = request.ToHttpRequest();
-        // Thân đã thay biến; thay lần nữa ở builder là vô hại vì cú pháp GraphQL/JSON không sinh "{{".
-        http.Body = new RequestBody { Type = Core.Enums.BodyType.Json, Content = payload };
+        // Thân đã thay biến (trước khi mã hoá JSON); đánh dấu để builder không thay lần hai.
+        http.Body = new RequestBody { Type = Core.Enums.BodyType.Json, Content = payload, IsResolved = true };
         if (!http.Headers.Keys.Any(k => string.Equals(k, "Accept", StringComparison.OrdinalIgnoreCase)))
             http.Headers["Accept"] = "application/graphql-response+json, application/json";
         return http;
