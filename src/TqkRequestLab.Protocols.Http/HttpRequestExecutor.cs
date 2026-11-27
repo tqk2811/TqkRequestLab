@@ -89,7 +89,7 @@ public sealed class HttpRequestExecutor : IRequestExecutor, IDisposable
         }
     }
 
-    private static List<ResponseHeader> CollectHeaders(HttpResponseMessage response)
+    internal static List<ResponseHeader> CollectHeaders(HttpResponseMessage response)
     {
         List<ResponseHeader> list = new();
         foreach (KeyValuePair<string, IEnumerable<string>> h in response.Headers)
