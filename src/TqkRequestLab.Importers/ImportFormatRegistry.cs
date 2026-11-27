@@ -20,6 +20,7 @@ public class ImportFormatRegistry
             new HarImporter(),
             new HttpFileImporter(),
             new InsomniaV4Importer(),
+            new InsomniaV5Importer(),
             new CurlImporter(),
         ];
         Exporters =
@@ -28,6 +29,7 @@ public class ImportFormatRegistry
             new HarExporter(),
             new HttpFileExporter(),
             new InsomniaV4Exporter(),
+            new InsomniaV5Exporter(),
             new CurlExporter(),
         ];
     }

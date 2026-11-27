@@ -63,7 +63,10 @@ public static class JsonHelper
 
     public static bool Bool(this JsonNode? node, string property)
         => node is JsonObject obj && obj.TryGetPropertyValue(property, out JsonNode? value)
-            && value is JsonValue v && v.TryGetValue(out bool b) && b;
+            && value is JsonValue v
+            && ((v.TryGetValue(out bool b) && b)
+                // Nút dựng từ YAML giữ mọi scalar dạng chuỗi.
+                || (v.TryGetValue(out string? s) && string.Equals(s, "true", StringComparison.OrdinalIgnoreCase)));
 
     public static JsonArray Arr(this JsonNode? node, string property)
         => node is JsonObject obj && obj.TryGetPropertyValue(property, out JsonNode? value) && value is JsonArray a ? a : [];

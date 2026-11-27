@@ -81,4 +81,5 @@
   <data name="Format.har" xml:space="preserve"><value>HAR (HTTP Archive)</value></data>
   <data name="Format.http" xml:space="preserve"><value>File HTTP (.http)</value></data>
   <data name="Format.insomnia4" xml:space="preserve"><value>Insomnia v4 (JSON)</value></data>
+  <data name="Format.insomnia5" xml:space="preserve"><value>Insomnia v5 (YAML)</value></data>
 </root>
