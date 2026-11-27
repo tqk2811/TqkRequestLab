@@ -1,6 +1,7 @@
 using TqkRequestLab.Importers.Curl;
 using TqkRequestLab.Importers.Interfaces;
 using TqkRequestLab.Importers.Models;
+using TqkRequestLab.Importers.Insomnia;
 using TqkRequestLab.Importers.HttpFile;
 using TqkRequestLab.Importers.Har;
 using TqkRequestLab.Importers.Postman;
@@ -18,6 +19,7 @@ public class ImportFormatRegistry
             new PostmanImporter(),
             new HarImporter(),
             new HttpFileImporter(),
+            new InsomniaV4Importer(),
             new CurlImporter(),
         ];
         Exporters =
@@ -25,6 +27,7 @@ public class ImportFormatRegistry
             new PostmanExporter(),
             new HarExporter(),
             new HttpFileExporter(),
+            new InsomniaV4Exporter(),
             new CurlExporter(),
         ];
     }
