@@ -78,4 +78,5 @@
   <data name="Error.Export" xml:space="preserve"><value>Không xuất được: {0}</value></data>
   <data name="Format.curl" xml:space="preserve"><value>cURL</value></data>
   <data name="Format.postman" xml:space="preserve"><value>Postman Collection v2.1</value></data>
+  <data name="Format.har" xml:space="preserve"><value>HAR (HTTP Archive)</value></data>
 </root>

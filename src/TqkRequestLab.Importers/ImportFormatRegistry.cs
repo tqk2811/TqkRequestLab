@@ -1,6 +1,7 @@
 using TqkRequestLab.Importers.Curl;
 using TqkRequestLab.Importers.Interfaces;
 using TqkRequestLab.Importers.Models;
+using TqkRequestLab.Importers.Har;
 using TqkRequestLab.Importers.Postman;
 
 namespace TqkRequestLab.Importers;
@@ -14,11 +15,13 @@ public class ImportFormatRegistry
         Importers =
         [
             new PostmanImporter(),
+            new HarImporter(),
             new CurlImporter(),
         ];
         Exporters =
         [
             new PostmanExporter(),
+            new HarExporter(),
             new CurlExporter(),
         ];
     }
