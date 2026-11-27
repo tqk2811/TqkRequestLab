@@ -29,6 +29,7 @@
 		<ProjectReference Include="..\TqkRequestLab.Importers\TqkRequestLab.Importers.csproj" />
 		<ProjectReference Include="..\TqkRequestLab.Protocols.Grpc\TqkRequestLab.Protocols.Grpc.csproj" />
 		<ProjectReference Include="..\TqkRequestLab.Protocols.Mcp\TqkRequestLab.Protocols.Mcp.csproj" />
+		<ProjectReference Include="..\TqkRequestLab.Tests.McpServer\TqkRequestLab.Tests.McpServer.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

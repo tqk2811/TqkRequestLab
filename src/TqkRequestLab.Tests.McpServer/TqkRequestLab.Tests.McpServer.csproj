@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!-- MCP server mẫu cho test: chạy stdio khi gọi như exe, và cung cấp tools/resources/prompts cho server HTTP dựng trong test. -->
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<TargetFramework>net10.0</TargetFramework>
+		<IsPackable>false</IsPackable>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="ModelContextProtocol" Version="2.4.0" />
+		<!-- Hosting lấy từ shared framework ASP.NET (giống project test), để chạy được ngay từ thư mục output của test. -->
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+	</ItemGroup>
+
+</Project>
