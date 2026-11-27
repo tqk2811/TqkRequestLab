@@ -82,4 +82,5 @@
   <data name="Format.http" xml:space="preserve"><value>File HTTP (.http)</value></data>
   <data name="Format.insomnia4" xml:space="preserve"><value>Insomnia v4 (JSON)</value></data>
   <data name="Format.insomnia5" xml:space="preserve"><value>Insomnia v5 (YAML)</value></data>
+  <data name="Format.openapi" xml:space="preserve"><value>OpenAPI 2.0 / 3.0 / 3.1</value></data>
 </root>

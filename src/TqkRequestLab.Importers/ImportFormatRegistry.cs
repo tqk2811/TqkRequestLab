@@ -1,9 +1,10 @@
 using TqkRequestLab.Importers.Curl;
+using TqkRequestLab.Importers.Har;
+using TqkRequestLab.Importers.HttpFile;
+using TqkRequestLab.Importers.Insomnia;
 using TqkRequestLab.Importers.Interfaces;
 using TqkRequestLab.Importers.Models;
-using TqkRequestLab.Importers.Insomnia;
-using TqkRequestLab.Importers.HttpFile;
-using TqkRequestLab.Importers.Har;
+using TqkRequestLab.Importers.OpenApi;
 using TqkRequestLab.Importers.Postman;
 
 namespace TqkRequestLab.Importers;
@@ -16,11 +17,12 @@ public class ImportFormatRegistry
         // Thứ tự đoán: định dạng có dấu hiệu chắc chắn trước, cURL/.http (đoán theo chữ) sau cùng.
         Importers =
         [
+            new OpenApiImporter(),
             new PostmanImporter(),
             new HarImporter(),
-            new HttpFileImporter(),
             new InsomniaV4Importer(),
             new InsomniaV5Importer(),
+            new HttpFileImporter(),
             new CurlImporter(),
         ];
         Exporters =
