@@ -159,6 +159,11 @@ public class WorkspaceStore
             DeleteFile(oldPath);
     }
 
+    /// <summary>true nếu file hiện tại của environment đã khớp slug của <paramref name="name"/> (đổi tên không cần đổi file).</summary>
+    public bool KeepsFileName(EnvironmentSettings environment, string name)
+        => environment.FilePath is { } path
+           && string.Equals(Path.GetFileNameWithoutExtension(path), SlugHelper.ToSlug(name), StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Xoá file của environment (nếu đã lưu).</summary>
     public void DeleteEnvironment(EnvironmentSettings environment)
     {

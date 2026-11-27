@@ -1,6 +1,7 @@
 using TqkRequestLab.Core.Helpers;
 using TqkRequestLab.Core.Models;
 using TqkRequestLab.Storage;
+using TqkRequestLab.Storage.Models;
 
 namespace TqkRequestLab.Tests.Storage;
 
@@ -79,5 +80,51 @@ public class EnvironmentEditTests
 
         Assert.Equal("--- disk\n+++ mine\n@@ -1,3 +1,4 @@\n a\n-b\n+B\n c\n+d\n", diff);
         Assert.Equal(string.Empty, LineDiff.Unified("x\r\n", "x\n", "a", "b"));
+    }
+
+    [Fact]
+    public void Writer_ChainedRename_KeepsSecretsAndFileNames()
+    {
+        using TempDirectory dir = new();
+        WorkspaceStore store = new(dir.Path);
+        store.Initialize("W");
+        store.SaveEnvironment(new EnvironmentSettings { Name = "A", Variables = { ["v"] = "a" } });
+        store.SaveEnvironment(new EnvironmentSettings { Name = "B", Variables = { ["v"] = "b" } });
+        store.SaveSecrets(new SecretSettings { Environments = { ["A"] = new() { ["s"] = "sa" }, ["B"] = new() { ["s"] = "sb" } } });
+        Workspace ws = store.Load();
+        EnvironmentSettings a = ws.Environments.Single(e => e.Name == "A"), b = ws.Environments.Single(e => e.Name == "B");
+
+        // B -> C rồi A -> B (thứ tự trong danh sách: A trước B).
+        new WorkspaceVariablesWriter(store).Write(ws, new(), new(),
+        [
+            new EnvironmentEdit { Existing = a, Name = "B", Variables = new() { ["v"] = "a" }, Secrets = new() { ["s"] = "sa" } },
+            new EnvironmentEdit { Existing = b, Name = "C", Variables = new() { ["v"] = "b" }, Secrets = new() { ["s"] = "sb" } },
+        ], [], []);
+
+        Workspace loaded = store.Load();
+        Assert.Equal(["B", "C"], loaded.Environments.Select(e => e.Name).Order());
+        Assert.Equal("a", loaded.Environments.Single(e => e.Name == "B").Variables["v"]);
+        Assert.EndsWith("b.yaml", loaded.Environments.Single(e => e.Name == "B").FilePath);
+        Assert.EndsWith("c.yaml", loaded.Environments.Single(e => e.Name == "C").FilePath);
+        Assert.Equal("sa", loaded.Secrets.Environments["B"]["s"]);
+        Assert.Equal("sb", loaded.Secrets.Environments["C"]["s"]);
+        Assert.False(loaded.Secrets.Environments.ContainsKey("A"));
+    }
+
+    [Fact]
+    public void Writer_Delete_RemovesFileAndSecrets()
+    {
+        using TempDirectory dir = new();
+        WorkspaceStore store = new(dir.Path);
+        store.Initialize("W");
+        store.SaveEnvironment(new EnvironmentSettings { Name = "A" });
+        store.SaveSecrets(new SecretSettings { Environments = { ["A"] = new() { ["s"] = "sa" } } });
+        Workspace ws = store.Load();
+
+        new WorkspaceVariablesWriter(store).Write(ws, new(), new(), [], [ws.Environments[0]], []);
+
+        Workspace loaded = store.Load();
+        Assert.Empty(loaded.Environments);
+        Assert.Empty(loaded.Secrets.Environments);
     }
 }

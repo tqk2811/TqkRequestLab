@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TqkRequestLab.Core.Models;
 using TqkRequestLab.Storage;
+using TqkRequestLab.Storage.Models;
 using TqkRequestLab.Wpf.Enums;
 using TqkRequestLab.Wpf.Interfaces;
 using TqkRequestLab.Wpf.Localization;
@@ -63,7 +64,7 @@ public partial class EnvironmentEditorViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _showSecrets;
     [ObservableProperty] private bool _isDirty;
 
-    /// <summary>Đã ghi xuống đĩa ít nhất một lần (phía gọi cần nạp lại workspace).</summary>
+    /// <summary>Đã thử ghi xuống đĩa ít nhất một lần, kể cả lỗi (phía gọi cần nạp lại workspace).</summary>
     public bool HasSaved { get; private set; }
 
     partial void OnShowSecretsChanged(bool value)
@@ -210,7 +211,7 @@ public partial class EnvironmentEditorViewModel : ObservableObject, IDisposable
         return null;
     }
 
-    /// <summary>Ghi mọi thay đổi; cửa sổ đóng sau khi lưu xong (object mới tạo chưa gắn lại vào ViewModel).</summary>
+    /// <summary>Ghi mọi thay đổi; cửa sổ đóng sau khi lưu xong.</summary>
     /// <returns>true nếu lưu xong.</returns>
     public bool Save()
     {
@@ -219,90 +220,31 @@ public partial class EnvironmentEditorViewModel : ObservableObject, IDisposable
             _dialogs.ShowError(error);
             return false;
         }
+        // Đã thử ghi thì phía gọi phải nạp lại workspace dù lỗi giữa chừng (đĩa có thể đã đổi một phần).
+        HasSaved = true;
         try
         {
-            WriteAll();
+            VariableScopeViewModel ws = Scopes.First(s => s.Kind == VariableScopeKind.Workspace);
+            new WorkspaceVariablesWriter(_store).Write(_workspace, ws.Collect(false), ws.Collect(true),
+                Scopes.Where(s => s.IsEnvironment).Select(s => new EnvironmentEdit
+                {
+                    Existing = s.Environment,
+                    Name = s.Name.Trim(),
+                    Variables = s.Collect(false),
+                    Secrets = s.Collect(true),
+                }).ToList(),
+                _deleted.Select(s => s.Environment!).ToList(),
+                Scopes.Where(s => s.Kind == VariableScopeKind.Folder).Select(s => (s.Folder!, s.Collect(false))).ToList());
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             _dialogs.ShowError(_loc.Format("Error.Save", ex.Message));
             return false;
         }
-        HasSaved = true;
+        _deleted.Clear();
         IsDirty = false;
         return true;
     }
-
-    private void WriteAll()
-    {
-        SecretSettings secrets = _workspace.Secrets;
-        bool hadSecrets = secrets.Variables.Count > 0 || secrets.Environments.Count > 0;
-
-        foreach (VariableScopeViewModel scope in _deleted)
-        {
-            _store.DeleteEnvironment(scope.Environment!);
-            _workspace.Environments.Remove(scope.Environment!);
-            secrets.Environments.Remove(scope.OriginalName!);
-        }
-        _deleted.Clear();
-
-        foreach (VariableScopeViewModel scope in Scopes)
-        {
-            Dictionary<string, string> values = scope.Collect(false);
-            switch (scope.Kind)
-            {
-                case VariableScopeKind.Workspace:
-                    if (!SameContent(_workspace.Settings.Variables, values))
-                    {
-                        _workspace.Settings.Variables = values;
-                        _store.SaveSettings(_workspace.Settings);
-                    }
-                    secrets.Variables = scope.Collect(true);
-                    break;
-                case VariableScopeKind.Environment:
-                    SaveEnvironment(scope, values, secrets);
-                    break;
-                case VariableScopeKind.Folder:
-                    // Chỉ ghi folder có đổi, để không đẻ _folder.yaml cho mọi thư mục.
-                    if (!SameContent(scope.Folder!.Settings.Variables, values))
-                    {
-                        scope.Folder.Settings.Variables = values;
-                        _store.SaveFolderSettings(scope.Folder);
-                    }
-                    break;
-            }
-        }
-
-        if (hadSecrets || secrets.Variables.Count > 0 || secrets.Environments.Count > 0)
-            _store.SaveSecrets(secrets);
-    }
-
-    private void SaveEnvironment(VariableScopeViewModel scope, Dictionary<string, string> values, SecretSettings secrets)
-    {
-        string name = scope.Name.Trim();
-        EnvironmentSettings env = scope.Environment ?? new EnvironmentSettings { Name = name };
-        env.Variables = values;
-        if (scope.Environment is null)
-        {
-            _store.SaveEnvironment(env);
-            _workspace.Environments.Add(env);
-        }
-        else if (scope.OriginalName != name)
-        {
-            _store.RenameEnvironment(env, name);
-        }
-        else
-        {
-            _store.SaveEnvironment(env);
-        }
-        if (scope.OriginalName is not null) secrets.Environments.Remove(scope.OriginalName);
-        Dictionary<string, string> secretValues = scope.Collect(true);
-        if (secretValues.Count > 0) secrets.Environments[name] = secretValues;
-        else secrets.Environments.Remove(name);
-    }
-
-    private static bool SameContent(IReadOnlyDictionary<string, string> a, IReadOnlyDictionary<string, string> b)
-        => a.Count == b.Count && a.SequenceEqual(b);
 
     /// <summary>Hỏi khi đóng cửa sổ còn sửa chưa lưu.</summary>
     /// <returns>true nếu được đóng.</returns>
