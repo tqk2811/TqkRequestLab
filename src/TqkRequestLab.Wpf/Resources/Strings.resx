@@ -83,4 +83,60 @@
   <data name="Format.insomnia4" xml:space="preserve"><value>Insomnia v4 (JSON)</value></data>
   <data name="Format.insomnia5" xml:space="preserve"><value>Insomnia v5 (YAML)</value></data>
   <data name="Format.openapi" xml:space="preserve"><value>OpenAPI 2.0 / 3.0 / 3.1</value></data>
+  <data name="App.NewGrpc" xml:space="preserve"><value>New gRPC</value></data>
+  <data name="App.NewGrpcTooltip" xml:space="preserve"><value>New gRPC request (saved under grpc/ when the root is selected)</value></data>
+  <data name="App.NewMcp" xml:space="preserve"><value>New MCP</value></data>
+  <data name="App.NewMcpTooltip" xml:space="preserve"><value>New MCP request (saved under mcp/ when the root is selected)</value></data>
+  <data name="Dialog.NewGrpcRequest" xml:space="preserve"><value>New gRPC request</value></data>
+  <data name="Dialog.NewMcpRequest" xml:space="preserve"><value>New MCP request</value></data>
+  <data name="Tab.Metadata" xml:space="preserve"><value>Metadata</value></data>
+  <data name="Tab.Settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="Tab.Arguments" xml:space="preserve"><value>Arguments</value></data>
+  <data name="Tab.Tools" xml:space="preserve"><value>Tools</value></data>
+  <data name="Tab.Resources" xml:space="preserve"><value>Resources</value></data>
+  <data name="Tab.Prompts" xml:space="preserve"><value>Prompts</value></data>
+  <data name="Tab.Stream" xml:space="preserve"><value>Stream</value></data>
+  <data name="Tab.Trailers" xml:space="preserve"><value>Trailers</value></data>
+  <data name="Col.Description" xml:space="preserve"><value>Description</value></data>
+  <data name="Col.Time" xml:space="preserve"><value>Time</value></data>
+  <data name="Col.Message" xml:space="preserve"><value>Message</value></data>
+  <data name="Grpc.UrlTooltip" xml:space="preserve"><value>Server address: http://host:port for plaintext (h2c), https://host:port for TLS</value></data>
+  <data name="Grpc.Service" xml:space="preserve"><value>Service</value></data>
+  <data name="Grpc.Method" xml:space="preserve"><value>Method</value></data>
+  <data name="Grpc.LoadSchema" xml:space="preserve"><value>Load services</value></data>
+  <data name="Grpc.LoadSchemaTooltip" xml:space="preserve"><value>Load services and methods from server reflection or the selected .proto files</value></data>
+  <data name="Grpc.LoadingSchema" xml:space="preserve"><value>Loading services…</value></data>
+  <data name="Grpc.SchemaLoaded" xml:space="preserve"><value>Loaded {0} service(s), {1} method(s).</value></data>
+  <data name="Grpc.SchemaFailed" xml:space="preserve"><value>Cannot load services: {0}</value></data>
+  <data name="Grpc.LoadSchemaFirst" xml:space="preserve"><value>Load services first to know the message type.</value></data>
+  <data name="Grpc.FillTemplate" xml:space="preserve"><value>Fill template</value></data>
+  <data name="Grpc.FillTemplateTooltip" xml:space="preserve"><value>Replace the body with a JSON sample containing every field of the input message</value></data>
+  <data name="Grpc.BodyHint" xml:space="preserve"><value>Client/bidi streaming: a JSON array, one element per message.</value></data>
+  <data name="Grpc.Source" xml:space="preserve"><value>Descriptor source</value></data>
+  <data name="Grpc.ProtoFiles" xml:space="preserve"><value>Proto files (grpc/protos)</value></data>
+  <data name="Grpc.ProtoFilesHint" xml:space="preserve"><value>Imports are resolved inside grpc/protos; google/protobuf/*.proto are built in.</value></data>
+  <data name="Grpc.Deadline" xml:space="preserve"><value>Deadline (seconds)</value></data>
+  <data name="Grpc.IgnoreCertificateErrors" xml:space="preserve"><value>Ignore TLS certificate errors</value></data>
+  <data name="Grpc.TlsHint" xml:space="preserve"><value>Variables {{name}} work in the address, metadata and body. Metadata keys ending in -bin take base64 values.</value></data>
+  <data name="Grpc.MethodType.Unary" xml:space="preserve"><value>Unary</value></data>
+  <data name="Grpc.MethodType.ServerStreaming" xml:space="preserve"><value>Server streaming</value></data>
+  <data name="Grpc.MethodType.ClientStreaming" xml:space="preserve"><value>Client streaming</value></data>
+  <data name="Grpc.MethodType.DuplexStreaming" xml:space="preserve"><value>Bidirectional streaming</value></data>
+  <data name="Mcp.Connect" xml:space="preserve"><value>Connect</value></data>
+  <data name="Mcp.ConnectTooltip" xml:space="preserve"><value>Connect and list tools, resources and prompts</value></data>
+  <data name="Mcp.Disconnect" xml:space="preserve"><value>Disconnect</value></data>
+  <data name="Mcp.Connecting" xml:space="preserve"><value>Connecting…</value></data>
+  <data name="Mcp.Connected" xml:space="preserve"><value>Connected to {0}: {1} tool(s), {2} resource(s), {3} prompt(s). Send reuses this connection.</value></data>
+  <data name="Mcp.ConnectFailed" xml:space="preserve"><value>Cannot connect: {0}</value></data>
+  <data name="Mcp.Disconnected" xml:space="preserve"><value>Disconnected.</value></data>
+  <data name="Mcp.Command" xml:space="preserve"><value>Command to start the server (stdio), e.g. npx or python</value></data>
+  <data name="Mcp.Url" xml:space="preserve"><value>Streamable HTTP endpoint, e.g. http://localhost:3001/mcp</value></data>
+  <data name="Mcp.Operation" xml:space="preserve"><value>Operation to run on Send</value></data>
+  <data name="Mcp.Target" xml:space="preserve"><value>Tool or prompt name, or resource URI</value></data>
+  <data name="Mcp.RawJson" xml:space="preserve"><value>Raw JSON</value></data>
+  <data name="Mcp.ArgumentsHint" xml:space="preserve"><value>Connect and pick a tool or prompt to get a form.</value></data>
+  <data name="Mcp.Arguments" xml:space="preserve"><value>Arguments (one per line)</value></data>
+  <data name="Mcp.WorkingDirectory" xml:space="preserve"><value>Working directory</value></data>
+  <data name="Mcp.Environment" xml:space="preserve"><value>Environment variables</value></data>
+  <data name="Mcp.SettingsHint" xml:space="preserve"><value>Variables {{name}} work in every field. A relative working directory is resolved from the workspace folder.</value></data>
 </root>

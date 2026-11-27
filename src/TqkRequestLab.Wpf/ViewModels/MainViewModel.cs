@@ -5,7 +5,10 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TqkRequestLab.Core.Models;
 using TqkRequestLab.Core.Variables;
+using TqkRequestLab.Core.Interfaces;
+using TqkRequestLab.Protocols.Grpc;
 using TqkRequestLab.Protocols.Http;
+using TqkRequestLab.Protocols.Mcp;
 using TqkRequestLab.Storage;
 using TqkRequestLab.Wpf.Interfaces;
 using TqkRequestLab.Wpf.Localization;
@@ -13,10 +16,10 @@ using TqkRequestLab.Wpf.Localization;
 namespace TqkRequestLab.Wpf.ViewModels;
 
 /// <summary>
-/// ViewModel cửa sổ chính. Sở hữu và dispose <see cref="HttpRequestExecutor"/> và <see cref="WorkspaceWatcher"/>.
+/// ViewModel cửa sổ chính. Sở hữu và dispose <see cref="HttpRequestExecutor"/>, <see cref="WorkspaceWatcher"/> và editor đang mở.
 /// Request đang sửa được tự lưu khi chuyển sang request khác, khi gửi, khi Ctrl+S và khi đóng cửa sổ.
 /// </summary>
-public partial class MainViewModel : ObservableObject, IDisposable
+public partial class MainViewModel : ObservableObject, IDisposable, IEditorHost
 {
     private static readonly LocalizationManager _loc = LocalizationManager.Instance;
 
@@ -25,6 +28,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private readonly IDialogService _dialogs;
     private readonly Dispatcher _dispatcher;
     private readonly HttpRequestExecutor _http = new();
+    private readonly GrpcRequestExecutor _grpc = new();
+    private readonly McpRequestExecutor _mcp = new();
     private WorkspaceStore? _store;
     private Workspace? _workspace;
     private WorkspaceWatcher? _watcher;
@@ -45,9 +50,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
     public ObservableCollection<EnvironmentOption> Environments { get; } = new();
 
+    /// <summary>Log tin nhắn của lần gửi gần nhất (gRPC stream, MCP), cập nhật trực tiếp trong lúc gửi.</summary>
+    public ObservableCollection<StreamMessageViewModel> StreamLog { get; } = new();
+
     [ObservableProperty] private EnvironmentOption? _selectedEnvironment;
     [ObservableProperty] private TreeNodeViewModel? _selectedNode;
-    [ObservableProperty] private RequestEditorViewModel? _editor;
+    [ObservableProperty] private RequestEditorBase? _editor;
     [ObservableProperty] private ResponseViewModel? _response;
     [ObservableProperty] private string _title = "TqkRequestLab";
     [ObservableProperty] private string _statusMessage;
@@ -115,7 +123,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         if (_store is null) return;
         string? envName = SelectedEnvironment?.Settings?.Name;
         string? editingPath = Editor is { IsDirty: true } ? Editor.Node.Path : null;
-        RequestEditorViewModel? keepEditor = editingPath is not null ? Editor : null;
+        RequestEditorBase? keepEditor = editingPath is not null ? Editor : null;
 
         _workspace = _store.Load();
         Title = $"{_workspace.Settings.Name} - TqkRequestLab";
@@ -153,11 +161,35 @@ public partial class MainViewModel : ObservableObject, IDisposable
             SaveCurrent();
             // Nạp lại cây (vd sau thay đổi bên ngoài) chọn lại đúng file cũ thì giữ response đang xem.
             bool sameRequest = string.Equals(_lastRequestPath, req.Path, StringComparison.OrdinalIgnoreCase);
-            Editor = req.Request.Request is HttpRequestItem ? new RequestEditorViewModel(req) : null;
-            if (!sameRequest) Response = null;
+            Editor = CreateEditor(req);
+            if (!sameRequest)
+            {
+                Response = null;
+                StreamLog.Clear();
+            }
             _lastRequestPath = req.Path;
         }
     }
+
+    private RequestEditorBase? CreateEditor(RequestNodeViewModel node) => node.Request.Request switch
+    {
+        HttpRequestItem => new RequestEditorViewModel(node),
+        GrpcRequestItem => new GrpcRequestEditorViewModel(node, this, _grpc),
+        McpRequestItem => new McpRequestEditorViewModel(node, this),
+        _ => null,
+    };
+
+    partial void OnEditorChanged(RequestEditorBase? oldValue, RequestEditorBase? newValue)
+    {
+        if (!ReferenceEquals(oldValue, newValue)) oldValue?.Dispose();
+        SendCommand.NotifyCanExecuteChanged();
+    }
+
+    RequestExecutionContext IEditorHost.BuildContext(RequestItem draft, WorkspaceFolder folder)
+        => new RequestContextBuilder(_workspace ?? throw new InvalidOperationException("No workspace."))
+            .Build(draft, folder, SelectedEnvironment?.Settings);
+
+    string? IEditorHost.WorkspaceRoot => _workspace?.RootPath;
 
     [RelayCommand]
     private void Save()
@@ -193,18 +225,34 @@ public partial class MainViewModel : ObservableObject, IDisposable
         SaveCurrent();
         Editor.ApplyToModel();
 
+        RequestEditorBase editor = Editor;
+        StreamLog.Clear();
         RequestExecutionContext context = new RequestContextBuilder(_workspace)
-            .Build(Editor.Model, Editor.Node.Request.Parent, SelectedEnvironment?.Settings);
+            .Build(editor.RequestModel, editor.Node.Request.Parent, SelectedEnvironment?.Settings) with
+            {
+                OnMessage = m => _dispatcher.BeginInvoke(() => StreamLog.Add(new StreamMessageViewModel(m))),
+            };
 
         _sendCts = new CancellationTokenSource();
         IsSending = true;
         StatusMessage = _loc["Status.Sending"];
         try
         {
-            RequestResult result = await _http.ExecuteAsync(context, _sendCts.Token);
+            RequestResult result = editor switch
+            {
+                McpRequestEditorViewModel { Connection: { } live } => await _mcp.ExecuteAsync(context, live, _sendCts.Token),
+                _ => await GetExecutor(editor.RequestModel).ExecuteAsync(context, _sendCts.Token),
+            };
             Response = new ResponseViewModel(result);
-            StatusMessage = result.Error ?? $"{result.StatusCode} in {Response.TimeText}";
-            if (context.Variables is VariableResolver resolver && resolver.FindUnresolved(Editor.Model.Url) is { Count: > 0 } missing)
+            StatusMessage = result.Error ?? $"{Response.StatusText} in {Response.TimeText}";
+            string? url = editor.RequestModel switch
+            {
+                HttpRequestItem h => h.Url,
+                GrpcRequestItem g => g.Url,
+                McpRequestItem m => m.Url,
+                _ => null,
+            };
+            if (context.Variables is VariableResolver resolver && resolver.FindUnresolved(url) is { Count: > 0 } missing)
                 StatusMessage += _loc.Format("Status.Unresolved", string.Join(", ", missing));
         }
         finally
@@ -220,7 +268,12 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand(CanExecute = nameof(CanCancelSend))]
     private void CancelSend() => _sendCts?.Cancel();
 
-    partial void OnEditorChanged(RequestEditorViewModel? value) => SendCommand.NotifyCanExecuteChanged();
+    private IRequestExecutor GetExecutor(RequestItem request) => request switch
+    {
+        GrpcRequestItem => _grpc,
+        McpRequestItem => _mcp,
+        _ => _http,
+    };
 
     /// <summary>Folder đích khi tạo mới: folder đang chọn, folder chứa request đang chọn, hoặc gốc.</summary>
     private WorkspaceFolder? TargetFolder => SelectedNode switch
@@ -231,14 +284,32 @@ public partial class MainViewModel : ObservableObject, IDisposable
     };
 
     [RelayCommand]
-    private void NewRequest()
+    private void NewRequest() => CreateNew(_loc["Dialog.NewRequest"], name => new HttpRequestItem { Name = name });
+
+    [RelayCommand]
+    private void NewGrpcRequest() => CreateNew(_loc["Dialog.NewGrpcRequest"], name => new GrpcRequestItem { Name = name, Url = "http://localhost:5000" });
+
+    [RelayCommand]
+    private void NewMcpRequest() => CreateNew(_loc["Dialog.NewMcpRequest"], name => new McpRequestItem { Name = name });
+
+    /// <summary>Đứng ở gốc thì request gRPC/MCP vào <c>grpc/</c>/<c>mcp/</c> như kế hoạch mục 4; đứng trong folder thì vào folder đó.</summary>
+    private void CreateNew(string title, Func<string, RequestItem> factory)
     {
-        if (_store is null || TargetFolder is not { } folder) return;
-        string? name = _dialogs.Prompt(_loc["Dialog.NewRequest"], _loc["Dialog.NewRequestName"], _loc["Dialog.NewRequest"]);
+        if (_store is null || _workspace is null || TargetFolder is not { } folder) return;
+        string? name = _dialogs.Prompt(title, _loc["Dialog.NewRequestName"], title);
         if (string.IsNullOrWhiteSpace(name)) return;
         SaveCurrent();
-        WorkspaceRequest created = _store.CreateRequest(folder, new HttpRequestItem { Name = name.Trim() });
-        Reload(created.FilePath);
+        RequestItem request = factory(name.Trim());
+        if (folder == _workspace.Requests) folder = _store.GetDefaultFolder(_workspace, request.Kind);
+        try
+        {
+            WorkspaceRequest created = _store.CreateRequest(folder, request);
+            Reload(created.FilePath);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _dialogs.ShowError(_loc.Format("Error.Save", ex.Message));
+        }
     }
 
     [RelayCommand]
@@ -290,6 +361,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     {
         _watcher?.Dispose();
         _sendCts?.Cancel();
+        Editor?.Dispose();
         _http.Dispose();
     }
 }

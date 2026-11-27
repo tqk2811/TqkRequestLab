@@ -83,4 +83,60 @@
   <data name="Format.insomnia4" xml:space="preserve"><value>Insomnia v4 (JSON)</value></data>
   <data name="Format.insomnia5" xml:space="preserve"><value>Insomnia v5 (YAML)</value></data>
   <data name="Format.openapi" xml:space="preserve"><value>OpenAPI 2.0 / 3.0 / 3.1</value></data>
+  <data name="App.NewGrpc" xml:space="preserve"><value>gRPC mới</value></data>
+  <data name="App.NewGrpcTooltip" xml:space="preserve"><value>Tạo request gRPC (lưu vào grpc/ khi đang chọn gốc)</value></data>
+  <data name="App.NewMcp" xml:space="preserve"><value>MCP mới</value></data>
+  <data name="App.NewMcpTooltip" xml:space="preserve"><value>Tạo request MCP (lưu vào mcp/ khi đang chọn gốc)</value></data>
+  <data name="Dialog.NewGrpcRequest" xml:space="preserve"><value>Request gRPC mới</value></data>
+  <data name="Dialog.NewMcpRequest" xml:space="preserve"><value>Request MCP mới</value></data>
+  <data name="Tab.Metadata" xml:space="preserve"><value>Metadata</value></data>
+  <data name="Tab.Settings" xml:space="preserve"><value>Cài đặt</value></data>
+  <data name="Tab.Arguments" xml:space="preserve"><value>Đối số</value></data>
+  <data name="Tab.Tools" xml:space="preserve"><value>Tools</value></data>
+  <data name="Tab.Resources" xml:space="preserve"><value>Resources</value></data>
+  <data name="Tab.Prompts" xml:space="preserve"><value>Prompts</value></data>
+  <data name="Tab.Stream" xml:space="preserve"><value>Stream</value></data>
+  <data name="Tab.Trailers" xml:space="preserve"><value>Trailers</value></data>
+  <data name="Col.Description" xml:space="preserve"><value>Mô tả</value></data>
+  <data name="Col.Time" xml:space="preserve"><value>Thời điểm</value></data>
+  <data name="Col.Message" xml:space="preserve"><value>Tin nhắn</value></data>
+  <data name="Grpc.UrlTooltip" xml:space="preserve"><value>Địa chỉ server: http://host:port cho plaintext (h2c), https://host:port cho TLS</value></data>
+  <data name="Grpc.Service" xml:space="preserve"><value>Service</value></data>
+  <data name="Grpc.Method" xml:space="preserve"><value>Method</value></data>
+  <data name="Grpc.LoadSchema" xml:space="preserve"><value>Nạp service</value></data>
+  <data name="Grpc.LoadSchemaTooltip" xml:space="preserve"><value>Nạp service và method từ server reflection hoặc các file .proto đã chọn</value></data>
+  <data name="Grpc.LoadingSchema" xml:space="preserve"><value>Đang nạp service…</value></data>
+  <data name="Grpc.SchemaLoaded" xml:space="preserve"><value>Đã nạp {0} service, {1} method.</value></data>
+  <data name="Grpc.SchemaFailed" xml:space="preserve"><value>Không nạp được service: {0}</value></data>
+  <data name="Grpc.LoadSchemaFirst" xml:space="preserve"><value>Hãy nạp service trước để biết kiểu message.</value></data>
+  <data name="Grpc.FillTemplate" xml:space="preserve"><value>Điền mẫu</value></data>
+  <data name="Grpc.FillTemplateTooltip" xml:space="preserve"><value>Thay body bằng JSON mẫu có đủ field của message đầu vào</value></data>
+  <data name="Grpc.BodyHint" xml:space="preserve"><value>Client/bidi streaming: mảng JSON, mỗi phần tử là một message.</value></data>
+  <data name="Grpc.Source" xml:space="preserve"><value>Nguồn mô tả</value></data>
+  <data name="Grpc.ProtoFiles" xml:space="preserve"><value>File proto (grpc/protos)</value></data>
+  <data name="Grpc.ProtoFilesHint" xml:space="preserve"><value>Import được tìm trong grpc/protos; google/protobuf/*.proto có sẵn.</value></data>
+  <data name="Grpc.Deadline" xml:space="preserve"><value>Deadline (giây)</value></data>
+  <data name="Grpc.IgnoreCertificateErrors" xml:space="preserve"><value>Bỏ qua lỗi chứng chỉ TLS</value></data>
+  <data name="Grpc.TlsHint" xml:space="preserve"><value>Biến {{name}} dùng được trong địa chỉ, metadata và body. Khoá metadata đuôi -bin nhận giá trị base64.</value></data>
+  <data name="Grpc.MethodType.Unary" xml:space="preserve"><value>Unary</value></data>
+  <data name="Grpc.MethodType.ServerStreaming" xml:space="preserve"><value>Server streaming</value></data>
+  <data name="Grpc.MethodType.ClientStreaming" xml:space="preserve"><value>Client streaming</value></data>
+  <data name="Grpc.MethodType.DuplexStreaming" xml:space="preserve"><value>Bidi streaming</value></data>
+  <data name="Mcp.Connect" xml:space="preserve"><value>Kết nối</value></data>
+  <data name="Mcp.ConnectTooltip" xml:space="preserve"><value>Kết nối và liệt kê tools, resources, prompts</value></data>
+  <data name="Mcp.Disconnect" xml:space="preserve"><value>Ngắt</value></data>
+  <data name="Mcp.Connecting" xml:space="preserve"><value>Đang kết nối…</value></data>
+  <data name="Mcp.Connected" xml:space="preserve"><value>Đã kết nối {0}: {1} tool, {2} resource, {3} prompt. Gửi sẽ dùng lại kết nối này.</value></data>
+  <data name="Mcp.ConnectFailed" xml:space="preserve"><value>Không kết nối được: {0}</value></data>
+  <data name="Mcp.Disconnected" xml:space="preserve"><value>Đã ngắt kết nối.</value></data>
+  <data name="Mcp.Command" xml:space="preserve"><value>Lệnh chạy server (stdio), vd npx hoặc python</value></data>
+  <data name="Mcp.Url" xml:space="preserve"><value>Endpoint Streamable HTTP, vd http://localhost:3001/mcp</value></data>
+  <data name="Mcp.Operation" xml:space="preserve"><value>Thao tác chạy khi Gửi</value></data>
+  <data name="Mcp.Target" xml:space="preserve"><value>Tên tool/prompt hoặc URI resource</value></data>
+  <data name="Mcp.RawJson" xml:space="preserve"><value>JSON thô</value></data>
+  <data name="Mcp.ArgumentsHint" xml:space="preserve"><value>Kết nối rồi chọn tool hoặc prompt để có form.</value></data>
+  <data name="Mcp.Arguments" xml:space="preserve"><value>Đối số (mỗi dòng một đối số)</value></data>
+  <data name="Mcp.WorkingDirectory" xml:space="preserve"><value>Thư mục làm việc</value></data>
+  <data name="Mcp.Environment" xml:space="preserve"><value>Biến môi trường</value></data>
+  <data name="Mcp.SettingsHint" xml:space="preserve"><value>Biến {{name}} dùng được ở mọi ô. Thư mục làm việc tương đối tính từ thư mục workspace.</value></data>
 </root>

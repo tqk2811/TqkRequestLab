@@ -28,7 +28,12 @@ public sealed class McpRequestExecutor : IRequestExecutor
 
     public string Kind => McpRequestItem.KindName;
 
-    public async Task<RequestResult> ExecuteAsync(RequestExecutionContext context, CancellationToken cancellationToken = default)
+    public Task<RequestResult> ExecuteAsync(RequestExecutionContext context, CancellationToken cancellationToken = default)
+        => ExecuteAsync(context, null, cancellationToken);
+
+    /// <param name="connection">Kết nối đang mở để dùng lại (giao diện đang duyệt server); null thì tự mở rồi đóng.
+    /// Kết nối truyền vào KHÔNG bị dispose.</param>
+    public async Task<RequestResult> ExecuteAsync(RequestExecutionContext context, McpConnection? connection, CancellationToken cancellationToken = default)
     {
         if (context.Request is not McpRequestItem)
             throw new ArgumentException($"Expected {nameof(McpRequestItem)}.", nameof(context));
@@ -52,8 +57,11 @@ public sealed class McpRequestExecutor : IRequestExecutor
             : $"http: {request.Url} | {request.Operation} {request.Target}".TrimEnd();
         try
         {
-            await using McpConnection connection = await McpConnection.ConnectAsync(request, context.WorkspaceRoot,
-                line => Log(StreamDirection.Info, line), cancellationToken, _httpClient);
+            McpConnection? owned = connection is null
+                ? await McpConnection.ConnectAsync(request, context.WorkspaceRoot, line => Log(StreamDirection.Info, line), cancellationToken, _httpClient)
+                : null;
+            await using McpConnectionLease lease = new(owned);
+            connection ??= owned!;
             TimeSpan connected = sw.Elapsed;
             Log(StreamDirection.Info, $"Connected: {connection.ServerName} {connection.ServerVersion}".TrimEnd());
 
@@ -131,5 +139,11 @@ public sealed class McpRequestExecutor : IRequestExecutor
     {
         if (string.IsNullOrWhiteSpace(request.Target))
             throw new ArgumentException(request.Operation == McpOperation.ReadResource ? "Resource URI is empty." : "Name is empty.");
+    }
+
+    /// <summary>Chỉ dispose kết nối do chính executor mở.</summary>
+    private readonly struct McpConnectionLease(McpConnection? owned) : IAsyncDisposable
+    {
+        public ValueTask DisposeAsync() => owned?.DisposeAsync() ?? ValueTask.CompletedTask;
     }
 }

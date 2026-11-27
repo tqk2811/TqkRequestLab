@@ -18,13 +18,18 @@ public class ResponseViewModel
 
     public RequestResult Result { get; }
 
+    /// <summary>Có <see cref="RequestResult.StatusLabel"/> (gRPC, MCP) thì hiện nhãn đó, không thì "mã + reason" của HTTP.</summary>
     public string StatusText => Result.Error is not null
         ? Localization.LocalizationManager.Instance["Response.Error"]
-        : $"{Result.StatusCode} {Result.ReasonPhrase}";
+        : Result.StatusLabel ?? $"{Result.StatusCode} {Result.ReasonPhrase}";
 
     public bool IsSuccess => Result.IsSuccess;
 
-    public bool IsError => Result.Error is not null || Result.StatusCode >= 400;
+    public bool IsError => Result.Error is not null || (Result.StatusLabel is not null ? !Result.IsSuccess : Result.StatusCode >= 400);
+
+    public IReadOnlyList<ResponseHeader> Trailers => Result.Trailers;
+
+    public bool HasTrailers => Result.Trailers.Count > 0;
 
     public string TimeText => Result.Elapsed.TotalMilliseconds < 1000
         ? $"{Result.Elapsed.TotalMilliseconds:0} ms"

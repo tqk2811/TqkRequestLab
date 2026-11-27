@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using TqkRequestLab.Core.Enums;
 using TqkRequestLab.Core.Models;
 using TqkRequestLab.Wpf.Localization;
 using TqkRequestLab.Wpf.Settings;
@@ -25,6 +26,7 @@ public class SnapshotRenderer
     private readonly Application _app;
     private readonly string _outputDir;
     private readonly string? _workspace;
+    private ResponseViewModel? _httpResponse;
 
     public SnapshotRenderer(Application app, string outputDir, string? workspace)
     {
@@ -62,7 +64,7 @@ public class SnapshotRenderer
             vm.SelectedNode = request;
         }
         window.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
-        vm.Response = new ResponseViewModel(new RequestResult
+        vm.Response = _httpResponse = new ResponseViewModel(new RequestResult
         {
             StatusCode = 200,
             ReasonPhrase = "OK",
@@ -81,6 +83,9 @@ public class SnapshotRenderer
                 vm.Settings.SelectedTheme = vm.Settings.Themes.First(t => t.Value == theme);
                 vm.Settings.SelectedLanguage = vm.Settings.Languages.First(l => l.Value == lang);
                 Render(window, $"main-{theme.ToString().ToLowerInvariant()}-{lang}.png");
+                RenderGrpc(window, vm, $"grpc-{theme.ToString().ToLowerInvariant()}-{lang}.png");
+                RenderMcp(window, vm, $"mcp-{theme.ToString().ToLowerInvariant()}-{lang}.png");
+                SelectHttp(window, vm);
 
                 PromptWindow prompt = new(LocalizationManager.Instance["Dialog.NewRequest"],
                     LocalizationManager.Instance["Dialog.NewRequestName"], "Lấy danh sách người dùng")
@@ -113,6 +118,95 @@ public class SnapshotRenderer
 
         window.Close();
         try { Directory.Delete(scratch, true); } catch (IOException) { }
+    }
+
+    private static RequestNodeViewModel? FindRequest(IEnumerable<TreeNodeViewModel> nodes, Func<RequestItem, bool> match)
+    {
+        foreach (TreeNodeViewModel node in nodes)
+        {
+            if (node is RequestNodeViewModel r && match(r.Request.Request)) return r;
+            if (node is FolderNodeViewModel f && FindRequest(f.Children, match) is { } found)
+            {
+                f.IsExpanded = true;
+                return found;
+            }
+        }
+        return null;
+    }
+
+    private static void Select(Window window, MainViewModel vm, RequestNodeViewModel node)
+    {
+        node.IsSelected = true;
+        vm.SelectedNode = node;
+        window.Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+    }
+
+    private void SelectHttp(Window window, MainViewModel vm)
+    {
+        if (FindRequest(vm.RootNodes, r => r is HttpRequestItem) is { } http) Select(window, vm, http);
+        vm.Response = _httpResponse;
+    }
+
+    /// <summary>Editor gRPC kèm response server streaming giả lập (log stream + trailer).</summary>
+    private void RenderGrpc(Window window, MainViewModel vm, string fileName)
+    {
+        if (FindRequest(vm.RootNodes, r => r is GrpcRequestItem) is not { } node) return;
+        Select(window, vm, node);
+        if (vm.Editor is GrpcRequestEditorViewModel editor)
+        {
+            editor.SchemaStatus = LocalizationManager.Instance.Format("Grpc.SchemaLoaded", 1, 4);
+            editor.MethodTypeText = LocalizationManager.Instance["Grpc.MethodType.ServerStreaming"];
+        }
+        StreamMessage[] messages =
+        [
+            new(TimeSpan.FromMilliseconds(3), StreamDirection.Sent, "{\n  \"name\": \"Lan\"\n}"),
+            new(TimeSpan.FromMilliseconds(18), StreamDirection.Received, "{\n  \"message\": \"Xin chào Lan #1\"\n}"),
+            new(TimeSpan.FromMilliseconds(26), StreamDirection.Received, "{\n  \"message\": \"Xin chào Lan #2\"\n}"),
+        ];
+        vm.StreamLog.Clear();
+        foreach (StreamMessage m in messages) vm.StreamLog.Add(new StreamMessageViewModel(m));
+        vm.Response = new ResponseViewModel(new RequestResult
+        {
+            StatusCode = 0,
+            StatusLabel = "OK",
+            IsSuccess = true,
+            ContentType = "application/json",
+            Body = Encoding.UTF8.GetBytes("[{\"message\":\"Xin chào Lan #1\"},{\"message\":\"Xin chào Lan #2\"}]"),
+            Elapsed = TimeSpan.FromMilliseconds(31),
+            Headers = [new ResponseHeader("content-type", "application/grpc")],
+            Trailers = [new ResponseHeader("grpc-status", "0")],
+            Messages = messages,
+            SentRequestLine = "http://localhost:5000 /greet.Greeter/SayHelloStream",
+        });
+        Render(window, fileName);
+    }
+
+    /// <summary>Editor MCP với danh sách tool giả lập (không chạy server) và form đối số sinh từ JSON Schema.</summary>
+    private void RenderMcp(Window window, MainViewModel vm, string fileName)
+    {
+        if (FindRequest(vm.RootNodes, r => r is McpRequestItem) is not { } node) return;
+        Select(window, vm, node);
+        if (vm.Editor is McpRequestEditorViewModel editor)
+        {
+            using System.Text.Json.JsonDocument schema = System.Text.Json.JsonDocument.Parse(
+                "{\"type\":\"object\",\"properties\":{\"text\":{\"type\":\"string\",\"description\":\"Văn bản cần lặp lại\"},\"repeat\":{\"type\":\"integer\"}},\"required\":[\"text\"]}");
+            editor.Tools.Clear();
+            editor.Tools.Add(new Protocols.Mcp.Models.McpToolInfo("echo", null, "Echo the text back.", schema.RootElement.Clone()));
+            editor.Tools.Add(new Protocols.Mcp.Models.McpToolInfo("add", null, "Add two numbers.", schema.RootElement.Clone()));
+            editor.SelectedTool = editor.Tools[0];
+            editor.ConnectionStatus = LocalizationManager.Instance.Format("Mcp.Connected", "sample 1.0", 2, 1, 1);
+        }
+        vm.StreamLog.Clear();
+        vm.Response = new ResponseViewModel(new RequestResult
+        {
+            StatusLabel = "OK",
+            IsSuccess = true,
+            ContentType = "application/json",
+            Body = Encoding.UTF8.GetBytes("{\"content\":[{\"type\":\"text\",\"text\":\"xin chào\"}]}"),
+            Elapsed = TimeSpan.FromMilliseconds(57),
+            SentRequestLine = "stdio: dotnet server.dll | CallTool echo",
+        });
+        Render(window, fileName);
     }
 
     private void Render(Window window, string fileName)
@@ -167,6 +261,11 @@ public class SnapshotRenderer
         Write("requests/users/create-user.req.yaml",
             "kind: http\nname: Create user\norder: 20\nmethod: POST\nurl: \"{{baseUrl}}/users\"\nbody:\n  type: json\n  content: |\n    {\"name\": \"A\"}\n");
         Write("requests/health.req.yaml", "kind: http\nname: Health check\norder: 10\nmethod: GET\nurl: \"{{baseUrl}}/health\"\n");
+        Write("grpc/protos/greet.proto", "syntax = \"proto3\";\npackage greet;\nservice Greeter { rpc SayHelloStream (HelloRequest) returns (stream HelloReply); }\nmessage HelloRequest { string name = 1; }\nmessage HelloReply { string message = 1; }\n");
+        Write("grpc/say-hello.grpc.yaml",
+            "kind: grpc\nname: Say hello stream\norder: 10\nurl: http://localhost:5000\nsource: protoFiles\nprotoFiles:\n- greet.proto\nservice: greet.Greeter\nmethod: SayHelloStream\nmetadata:\n  authorization: Bearer {{token}}\nbody: |\n  {\n    \"name\": \"Lan\"\n  }\n");
+        Write("mcp/local-server.mcp.yaml",
+            "kind: mcp\nname: Local server\norder: 10\ntransport: stdio\ncommand: dotnet\nargs:\n- server.dll\noperation: callTool\ntarget: echo\narguments: |\n  {\"text\": \"xin chào\"}\n");
         return root;
     }
 }

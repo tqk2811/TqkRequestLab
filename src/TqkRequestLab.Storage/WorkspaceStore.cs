@@ -161,6 +161,32 @@ public class WorkspaceStore
         return root;
     }
 
+    /// <summary>
+    /// Folder mặc định cho request mới của <paramref name="kind"/> khi người dùng đang đứng ở gốc:
+    /// <c>grpc/</c> cho gRPC, <c>mcp/</c> cho MCP (tạo thư mục nếu chưa có), còn lại là gốc <c>requests/</c>.
+    /// </summary>
+    public WorkspaceFolder GetDefaultFolder(Workspace workspace, string kind)
+    {
+        string? directory = kind switch
+        {
+            GrpcRequestItem.KindName => GrpcPath,
+            McpRequestItem.KindName => McpPath,
+            _ => null,
+        };
+        if (directory is null) return workspace.Requests;
+        WorkspaceFolder? existing = workspace.Requests.Folders.FirstOrDefault(f => string.Equals(f.DirectoryPath, directory, StringComparison.OrdinalIgnoreCase));
+        if (existing is not null) return existing;
+        Directory.CreateDirectory(directory);
+        WorkspaceFolder folder = new()
+        {
+            DirectoryPath = directory,
+            Parent = workspace.Requests,
+            Settings = new FolderSettings { Name = Path.GetFileName(directory) },
+        };
+        workspace.Requests.Folders.Add(folder);
+        return folder;
+    }
+
     private WorkspaceFolder LoadFolder(string directory, WorkspaceFolder? parent)
     {
         WorkspaceFolder folder = new() { DirectoryPath = directory, Parent = parent };

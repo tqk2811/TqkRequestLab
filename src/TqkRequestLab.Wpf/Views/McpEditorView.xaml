@@ -1,0 +1,201 @@
+<UserControl x:Class="TqkRequestLab.Wpf.Views.McpEditorView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:TqkRequestLab.Wpf.ViewModels"
+             xmlns:b="clr-namespace:TqkRequestLab.Wpf.Behaviors"
+             xmlns:l="clr-namespace:TqkRequestLab.Wpf.Localization"
+             xmlns:ae="http://icsharpcode.net/sharpdevelop/avalonedit"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:McpRequestEditorViewModel}">
+    <UserControl.Resources>
+        <Style x:Key="KeyValueGrid" TargetType="DataGrid" BasedOn="{StaticResource {x:Type DataGrid}}">
+            <Setter Property="AutoGenerateColumns" Value="False" />
+            <Setter Property="CanUserAddRows" Value="True" />
+            <Setter Property="CanUserDeleteRows" Value="True" />
+            <Setter Property="MinHeight" Value="90" />
+            <Setter Property="MaxHeight" Value="170" />
+        </Style>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <DockPanel Grid.Row="0" Margin="0,0,0,8">
+            <Border DockPanel.Dock="Right" CornerRadius="4" Padding="6,1" Margin="6,0,0,0" VerticalAlignment="Center"
+                    Background="{DynamicResource Brush.Warning}"
+                    Visibility="{Binding IsDirty, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="{l:Loc Editor.Unsaved}" Foreground="White" FontSize="11" />
+            </Border>
+            <Border DockPanel.Dock="Left" CornerRadius="4" Padding="6,1" Margin="0,0,8,0" VerticalAlignment="Center" Background="{DynamicResource Brush.Accent}">
+                <TextBlock Text="MCP" Foreground="{DynamicResource Brush.AccentText}" FontSize="11" FontWeight="Bold" />
+            </Border>
+            <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" FontSize="15" FontWeight="SemiBold"
+                     BorderThickness="0" Background="Transparent" Padding="0,4" />
+        </DockPanel>
+
+        <!-- Kết nối -->
+        <DockPanel Grid.Row="1" Margin="0,0,0,6">
+            <ComboBox DockPanel.Dock="Left" Width="90" ItemsSource="{x:Static vm:McpRequestEditorViewModel.Transports}" SelectedItem="{Binding Transport}" />
+            <Button DockPanel.Dock="Right" Content="{l:Loc Mcp.Disconnect}" Margin="6,0,0,0" Command="{Binding DisconnectCommand}"
+                    Visibility="{Binding IsConnected, Converter={StaticResource BoolToVisibility}}" />
+            <Button DockPanel.Dock="Right" Content="{l:Loc Mcp.Connect}" Margin="6,0,0,0" Command="{Binding ConnectCommand}" ToolTip="{l:Loc Mcp.ConnectTooltip}" />
+            <Grid Margin="6,0,0,0">
+                <TextBox Text="{Binding Command, UpdateSourceTrigger=PropertyChanged}" FontFamily="Cascadia Mono, Consolas" ToolTip="{l:Loc Mcp.Command}"
+                         Visibility="{Binding IsStdio, Converter={StaticResource BoolToVisibility}}" />
+                <TextBox Text="{Binding Url, UpdateSourceTrigger=PropertyChanged}" FontFamily="Cascadia Mono, Consolas" ToolTip="{l:Loc Mcp.Url}"
+                         Visibility="{Binding IsHttp, Converter={StaticResource BoolToVisibility}}" />
+            </Grid>
+        </DockPanel>
+
+        <!-- Thao tác -->
+        <StackPanel Grid.Row="2" Margin="0,0,0,8">
+            <TextBlock Text="{Binding ConnectionStatus}" Foreground="{DynamicResource Brush.TextMuted}" TextTrimming="CharacterEllipsis" Margin="0,0,0,6" />
+            <DockPanel>
+                <ComboBox DockPanel.Dock="Left" Width="130" ItemsSource="{x:Static vm:McpRequestEditorViewModel.Operations}" SelectedItem="{Binding Operation}"
+                          ToolTip="{l:Loc Mcp.Operation}" />
+                <Button DockPanel.Dock="Right" Content="{l:Loc Editor.Cancel}" Margin="6,0,0,0"
+                        Command="{Binding DataContext.CancelSendCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                        Visibility="{Binding DataContext.IsSending, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibility}}" />
+                <Button DockPanel.Dock="Right" Content="{l:Loc Editor.Send}" Margin="6,0,0,0" Padding="18,5" ToolTip="Ctrl+Enter"
+                        Style="{StaticResource AccentButton}"
+                        Command="{Binding DataContext.SendCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
+                <TextBox Margin="6,0,0,0" Text="{Binding Target, UpdateSourceTrigger=PropertyChanged}" FontFamily="Cascadia Mono, Consolas"
+                         ToolTip="{l:Loc Mcp.Target}" IsEnabled="{Binding HasTarget}" />
+            </DockPanel>
+        </StackPanel>
+
+        <TabControl Grid.Row="3">
+            <TabItem Header="{l:Loc Tab.Arguments}">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,6">
+                        <CheckBox Content="{l:Loc Mcp.RawJson}" IsChecked="{Binding IsRawJson}" IsEnabled="{Binding HasFields}" />
+                        <TextBlock Margin="12,0,0,0" Text="{l:Loc Mcp.ArgumentsHint}" Foreground="{DynamicResource Brush.TextMuted}" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <Grid IsEnabled="{Binding HasArguments}">
+                        <Border BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" CornerRadius="6"
+                                Visibility="{Binding IsRawJson, Converter={StaticResource BoolToVisibility}}">
+                            <ae:TextEditor ShowLineNumbers="True" SyntaxHighlighting="JavaScript"
+                                           HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                                           b:AvalonEditBinding.Text="{Binding ArgumentsJson}" />
+                        </Border>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ScrollViewer.Style>
+                                <Style TargetType="ScrollViewer">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsRawJson}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ScrollViewer.Style>
+                            <ItemsControl ItemsSource="{Binding Fields}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type vm:ArgumentFieldViewModel}">
+                                        <Grid Margin="0,0,0,8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="150" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0" Margin="0,4,8,0">
+                                                <TextBlock Text="{Binding Label}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Text="{Binding Type}" Foreground="{DynamicResource Brush.TextMuted}" FontSize="11" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1">
+                                                <TextBox Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" FontFamily="Cascadia Mono, Consolas" />
+                                                <TextBlock Text="{Binding Description}" Foreground="{DynamicResource Brush.TextMuted}" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </Grid>
+                </DockPanel>
+            </TabItem>
+            <TabItem Header="{l:Loc Tab.Tools}">
+                <DataGrid ItemsSource="{Binding Tools}" SelectedItem="{Binding SelectedTool}" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Width="*" Binding="{Binding Name}">
+                            <DataGridTextColumn.Header><TextBlock Text="{l:Loc Col.Name}" /></DataGridTextColumn.Header>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Width="2*" Binding="{Binding Description}">
+                            <DataGridTextColumn.Header><TextBlock Text="{l:Loc Col.Description}" /></DataGridTextColumn.Header>
+                        </DataGridTextColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </TabItem>
+            <TabItem Header="{l:Loc Tab.Resources}">
+                <DataGrid ItemsSource="{Binding Resources}" SelectedItem="{Binding SelectedResource}" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Width="*" Binding="{Binding Name}">
+                            <DataGridTextColumn.Header><TextBlock Text="{l:Loc Col.Name}" /></DataGridTextColumn.Header>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Width="*" Binding="{Binding Uri}">
+                            <DataGridTextColumn.Header><TextBlock Text="URI" /></DataGridTextColumn.Header>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Width="*" Binding="{Binding Description}">
+                            <DataGridTextColumn.Header><TextBlock Text="{l:Loc Col.Description}" /></DataGridTextColumn.Header>
+                        </DataGridTextColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </TabItem>
+            <TabItem Header="{l:Loc Tab.Prompts}">
+                <DataGrid ItemsSource="{Binding Prompts}" SelectedItem="{Binding SelectedPrompt}" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Width="*" Binding="{Binding Name}">
+                            <DataGridTextColumn.Header><TextBlock Text="{l:Loc Col.Name}" /></DataGridTextColumn.Header>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Width="2*" Binding="{Binding Description}">
+                            <DataGridTextColumn.Header><TextBlock Text="{l:Loc Col.Description}" /></DataGridTextColumn.Header>
+                        </DataGridTextColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </TabItem>
+            <TabItem Header="{l:Loc Tab.Settings}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="2">
+                        <StackPanel Visibility="{Binding IsStdio, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="{l:Loc Mcp.Arguments}" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                            <TextBox Text="{Binding ArgumentsText, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" MinHeight="60"
+                                     VerticalContentAlignment="Top" FontFamily="Cascadia Mono, Consolas" VerticalScrollBarVisibility="Auto" />
+                            <DockPanel Margin="0,8,0,8">
+                                <TextBlock Text="{l:Loc Mcp.WorkingDirectory}" Width="130" Style="{StaticResource FieldLabel}" />
+                                <TextBox Text="{Binding WorkingDirectory, UpdateSourceTrigger=PropertyChanged}" FontFamily="Cascadia Mono, Consolas" />
+                            </DockPanel>
+                            <TextBlock Text="{l:Loc Mcp.Environment}" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                            <DataGrid ItemsSource="{Binding EnvironmentVariables}" Style="{StaticResource KeyValueGrid}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Width="*" Binding="{Binding Key, UpdateSourceTrigger=PropertyChanged}" EditingElementStyle="{StaticResource GridEditingTextBox}">
+                                        <DataGridTextColumn.Header><TextBlock Text="{l:Loc Col.Name}" /></DataGridTextColumn.Header>
+                                    </DataGridTextColumn>
+                                    <DataGridTextColumn Width="2*" Binding="{Binding Value, UpdateSourceTrigger=PropertyChanged}" EditingElementStyle="{StaticResource GridEditingTextBox}">
+                                        <DataGridTextColumn.Header><TextBlock Text="{l:Loc Col.Value}" /></DataGridTextColumn.Header>
+                                    </DataGridTextColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </StackPanel>
+                        <StackPanel Visibility="{Binding IsHttp, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="{l:Loc Tab.Headers}" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
+                            <DataGrid ItemsSource="{Binding Headers}" Style="{StaticResource KeyValueGrid}">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Width="*" Binding="{Binding Key, UpdateSourceTrigger=PropertyChanged}" EditingElementStyle="{StaticResource GridEditingTextBox}">
+                                        <DataGridTextColumn.Header><TextBlock Text="{l:Loc Col.Name}" /></DataGridTextColumn.Header>
+                                    </DataGridTextColumn>
+                                    <DataGridTextColumn Width="2*" Binding="{Binding Value, UpdateSourceTrigger=PropertyChanged}" EditingElementStyle="{StaticResource GridEditingTextBox}">
+                                        <DataGridTextColumn.Header><TextBlock Text="{l:Loc Col.Value}" /></DataGridTextColumn.Header>
+                                    </DataGridTextColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </StackPanel>
+                        <TextBlock Margin="0,12,0,0" Foreground="{DynamicResource Brush.TextMuted}" TextWrapping="Wrap" Text="{l:Loc Mcp.SettingsHint}" />
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</UserControl>

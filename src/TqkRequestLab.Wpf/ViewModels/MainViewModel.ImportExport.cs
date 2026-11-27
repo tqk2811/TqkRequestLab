@@ -115,10 +115,10 @@ public partial class MainViewModel
     [RelayCommand]
     private void CopyAsCurl()
     {
-        if (_workspace is null || Editor is null) return;
-        Editor.ApplyToModel();
+        if (_workspace is null || Editor is not RequestEditorViewModel editor) return;
+        editor.ApplyToModel();
         RequestExecutionContext context = new RequestContextBuilder(_workspace)
-            .Build(Editor.Model, Editor.Node.Request.Parent, SelectedEnvironment?.Settings);
+            .Build(editor.Model, editor.Node.Request.Parent, SelectedEnvironment?.Settings);
         if (context.Request is not HttpRequestItem http) return;
 
         ResolveAll(http, context.Variables);
