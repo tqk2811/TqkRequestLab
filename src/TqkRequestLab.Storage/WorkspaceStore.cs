@@ -1,0 +1,288 @@
+using TqkRequestLab.Core.Models;
+using TqkRequestLab.Storage.Codecs;
+using TqkRequestLab.Storage.Files;
+using TqkRequestLab.Storage.Helpers;
+using TqkRequestLab.Storage.Interfaces;
+
+namespace TqkRequestLab.Storage;
+
+/// <summary>
+/// Đọc/ghi một thư mục workspace (định dạng mục 4 của kế hoạch).
+/// Lỗi đọc từng file không làm hỏng cả lần nạp: file lỗi bị bỏ qua và ghi vào <see cref="LoadErrors"/>.
+/// </summary>
+public class WorkspaceStore
+{
+    /// <summary>Khoảng cách <c>order</c> mặc định giữa hai mục mới tạo, chừa chỗ chèn giữa.</summary>
+    public const int OrderStep = 10;
+
+    private readonly Dictionary<string, IRequestFileCodec> _codecs;
+    private readonly List<string> _loadErrors = new();
+
+    public WorkspaceStore(string rootPath)
+        : this(rootPath, new YamlFileAccess(), null)
+    {
+    }
+
+    /// <param name="codecs">null thì dùng codec mặc định (http).</param>
+    public WorkspaceStore(string rootPath, YamlFileAccess files, IEnumerable<IRequestFileCodec>? codecs)
+    {
+        RootPath = Path.GetFullPath(rootPath);
+        Files = files;
+        _codecs = (codecs ?? [new HttpRequestFileCodec(files)])
+            .ToDictionary(x => x.Kind, StringComparer.OrdinalIgnoreCase);
+        GitIgnore = new GitIgnoreGuard(RootPath, files);
+    }
+
+    public string RootPath { get; }
+
+    public YamlFileAccess Files { get; }
+
+    public GitIgnoreGuard GitIgnore { get; }
+
+    /// <summary>Lỗi của lần <see cref="Load"/> gần nhất.</summary>
+    public IReadOnlyList<string> LoadErrors => _loadErrors;
+
+    public string WorkspaceFilePath => Path.Combine(RootPath, WorkspaceLayout.WorkspaceFile);
+    public string EnvironmentsPath => Path.Combine(RootPath, WorkspaceLayout.EnvironmentsDirectory);
+    public string RequestsPath => Path.Combine(RootPath, WorkspaceLayout.RequestsDirectory);
+    public string SecretsPath => Path.Combine(RootPath, WorkspaceLayout.SecretsFile);
+
+    /// <summary>Tạo <c>workspace.yaml</c> nếu chưa có và đảm bảo <c>.gitignore</c>.</summary>
+    public void Initialize(string? name = null)
+    {
+        Directory.CreateDirectory(RootPath);
+        if (!File.Exists(WorkspaceFilePath))
+            SaveSettings(new WorkspaceSettings { Name = name ?? Path.GetFileName(RootPath) });
+        Directory.CreateDirectory(RequestsPath);
+        GitIgnore.Ensure();
+    }
+
+    public Workspace Load()
+    {
+        _loadErrors.Clear();
+        Workspace workspace = new()
+        {
+            RootPath = RootPath,
+            Settings = LoadSettings(),
+            Secrets = LoadSecrets(),
+            Requests = LoadFolder(RequestsPath, null),
+        };
+        workspace.Environments.AddRange(LoadEnvironments());
+        return workspace;
+    }
+
+    private WorkspaceSettings LoadSettings()
+    {
+        WorkspaceFile? file = TryRead<WorkspaceFile>(WorkspaceFilePath);
+        return new WorkspaceSettings
+        {
+            Name = string.IsNullOrWhiteSpace(file?.Name) ? Path.GetFileName(RootPath) : file.Name,
+            FormatVersion = file is null || file.FormatVersion <= 0 ? WorkspaceSettings.CurrentFormatVersion : file.FormatVersion,
+            Variables = FileModelMapper.ToModel(file?.Variables),
+        };
+    }
+
+    public bool SaveSettings(WorkspaceSettings settings) => Files.Write(WorkspaceFilePath, new WorkspaceFile
+    {
+        Name = settings.Name,
+        FormatVersion = settings.FormatVersion,
+        Variables = FileModelMapper.ToFile(settings.Variables),
+    });
+
+    private IEnumerable<EnvironmentSettings> LoadEnvironments()
+    {
+        if (!Directory.Exists(EnvironmentsPath)) yield break;
+        foreach (string path in Directory.EnumerateFiles(EnvironmentsPath, "*" + WorkspaceLayout.YamlExtension)
+                     .OrderBy(x => x, StringComparer.OrdinalIgnoreCase))
+        {
+            int errorCount = _loadErrors.Count;
+            EnvironmentFile? file = TryRead<EnvironmentFile>(path);
+            if (_loadErrors.Count != errorCount) continue;
+            yield return new EnvironmentSettings
+            {
+                Name = string.IsNullOrWhiteSpace(file?.Name) ? Path.GetFileNameWithoutExtension(path) : file.Name,
+                Variables = FileModelMapper.ToModel(file?.Variables),
+            };
+        }
+    }
+
+    /// <summary>Đường dẫn file của environment theo slug tên.</summary>
+    public string GetEnvironmentPath(EnvironmentSettings environment)
+        => Path.Combine(EnvironmentsPath, SlugHelper.ToSlug(environment.Name) + WorkspaceLayout.YamlExtension);
+
+    public bool SaveEnvironment(EnvironmentSettings environment) => Files.Write(GetEnvironmentPath(environment), new EnvironmentFile
+    {
+        Name = environment.Name,
+        Variables = FileModelMapper.ToFile(environment.Variables),
+    });
+
+    private SecretSettings LoadSecrets()
+    {
+        SecretsFile? file = TryRead<SecretsFile>(SecretsPath);
+        SecretSettings secrets = new() { Variables = FileModelMapper.ToModel(file?.Variables) };
+        if (file?.Environments is not null)
+            foreach ((string env, Dictionary<string, string> vars) in file.Environments)
+                secrets.Environments[env] = FileModelMapper.ToModel(vars);
+        return secrets;
+    }
+
+    /// <summary>Ghi secret; luôn đảm bảo <c>.gitignore</c> trước để file không lọt vào git.</summary>
+    public bool SaveSecrets(SecretSettings secrets)
+    {
+        GitIgnore.Ensure();
+        return Files.Write(SecretsPath, new SecretsFile
+        {
+            Variables = FileModelMapper.ToFile(secrets.Variables),
+            Environments = secrets.Environments.Count == 0
+                ? null
+                : secrets.Environments.ToDictionary(x => x.Key, x => new Dictionary<string, string>(x.Value)),
+        });
+    }
+
+    private WorkspaceFolder LoadFolder(string directory, WorkspaceFolder? parent)
+    {
+        WorkspaceFolder folder = new() { DirectoryPath = directory, Parent = parent };
+        if (!Directory.Exists(directory)) return folder;
+
+        FolderFile? file = TryRead<FolderFile>(Path.Combine(directory, WorkspaceLayout.FolderFile));
+        if (file is not null)
+        {
+            folder.Settings = new FolderSettings
+            {
+                Name = file.Name,
+                Order = file.Order,
+                Headers = FileModelMapper.ToModel(file.Headers),
+                Auth = FileModelMapper.ToModel(file.Auth),
+                Variables = FileModelMapper.ToModel(file.Variables),
+            };
+        }
+
+        foreach (string sub in Directory.EnumerateDirectories(directory))
+        {
+            string name = Path.GetFileName(sub);
+            if (name.StartsWith('.')) continue;
+            folder.Folders.Add(LoadFolder(sub, folder));
+        }
+        folder.Folders.Sort((a, b) =>
+        {
+            int c = a.Settings.Order.CompareTo(b.Settings.Order);
+            return c != 0 ? c : StringComparer.OrdinalIgnoreCase.Compare(a.DisplayName, b.DisplayName);
+        });
+
+        foreach (string path in Directory.EnumerateFiles(directory, "*" + WorkspaceLayout.RequestFileSuffix))
+        {
+            RequestItem? request = TryReadRequest(path);
+            if (request is not null)
+                folder.Requests.Add(new WorkspaceRequest { FilePath = path, Request = request, Parent = folder });
+        }
+        SortRequests(folder);
+        return folder;
+    }
+
+    public static void SortRequests(WorkspaceFolder folder) => folder.Requests.Sort((a, b) =>
+    {
+        int c = a.Request.Order.CompareTo(b.Request.Order);
+        return c != 0 ? c : StringComparer.OrdinalIgnoreCase.Compare(a.Request.Name, b.Request.Name);
+    });
+
+    private RequestItem? TryReadRequest(string path)
+    {
+        try
+        {
+            string kind = Files.Read<RequestKindProbe>(path)?.Kind ?? HttpRequestItem.KindName;
+            if (!_codecs.TryGetValue(kind, out IRequestFileCodec? codec))
+            {
+                _loadErrors.Add($"{path}: unsupported kind '{kind}'.");
+                return null;
+            }
+            return codec.Read(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or YamlDotNet.Core.YamlException)
+        {
+            _loadErrors.Add($"{path}: {ex.Message}");
+            return null;
+        }
+    }
+
+    private T? TryRead<T>(string path) where T : class
+    {
+        if (!File.Exists(path)) return null;
+        try
+        {
+            return Files.Read<T>(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or YamlDotNet.Core.YamlException)
+        {
+            _loadErrors.Add($"{path}: {ex.Message}");
+            return null;
+        }
+    }
+
+    public bool SaveFolderSettings(WorkspaceFolder folder) => Files.Write(
+        Path.Combine(folder.DirectoryPath, WorkspaceLayout.FolderFile),
+        new FolderFile
+        {
+            Name = folder.Settings.Name,
+            Order = folder.Settings.Order,
+            Headers = FileModelMapper.ToFile(folder.Settings.Headers),
+            Auth = FileModelMapper.ToFile(folder.Settings.Auth),
+            Variables = FileModelMapper.ToFile(folder.Settings.Variables),
+        });
+
+    public bool SaveRequest(WorkspaceRequest request) => GetCodec(request.Request).Write(request.FilePath, request.Request);
+
+    /// <summary>Thêm request mới vào cuối folder: tên file là slug của tên (thêm hậu tố số nếu trùng), <c>order</c> = lớn nhất + <see cref="OrderStep"/>.</summary>
+    public WorkspaceRequest CreateRequest(WorkspaceFolder folder, RequestItem request)
+    {
+        GetCodec(request);
+        request.Order = (folder.Requests.Count == 0 ? 0 : folder.Requests.Max(x => x.Request.Order)) + OrderStep;
+
+        WorkspaceRequest created = new()
+        {
+            FilePath = GetUniqueRequestPath(folder.DirectoryPath, request.Name),
+            Request = request,
+            Parent = folder,
+        };
+        SaveRequest(created);
+        folder.Requests.Add(created);
+        SortRequests(folder);
+        return created;
+    }
+
+    /// <summary>Tạo thư mục con mới (kèm <c>_folder.yaml</c> lưu tên và order).</summary>
+    public WorkspaceFolder CreateFolder(WorkspaceFolder parent, string name)
+    {
+        string slug = SlugHelper.ToSlug(name);
+        string path = Path.Combine(parent.DirectoryPath, slug);
+        for (int i = 2; Directory.Exists(path); i++) path = Path.Combine(parent.DirectoryPath, $"{slug}-{i}");
+        Directory.CreateDirectory(path);
+
+        WorkspaceFolder folder = new()
+        {
+            DirectoryPath = path,
+            Parent = parent,
+            Settings = new FolderSettings
+            {
+                Name = name,
+                Order = (parent.Folders.Count == 0 ? 0 : parent.Folders.Max(x => x.Settings.Order)) + OrderStep,
+            },
+        };
+        SaveFolderSettings(folder);
+        parent.Folders.Add(folder);
+        return folder;
+    }
+
+    private static string GetUniqueRequestPath(string directory, string name)
+    {
+        string slug = SlugHelper.ToSlug(name);
+        string path = Path.Combine(directory, slug + WorkspaceLayout.RequestFileSuffix);
+        for (int i = 2; File.Exists(path); i++)
+            path = Path.Combine(directory, $"{slug}-{i}{WorkspaceLayout.RequestFileSuffix}");
+        return path;
+    }
+
+    private IRequestFileCodec GetCodec(RequestItem request)
+        => _codecs.TryGetValue(request.Kind, out IRequestFileCodec? codec)
+            ? codec
+            : throw new NotSupportedException($"No codec for request kind '{request.Kind}'.");
+}

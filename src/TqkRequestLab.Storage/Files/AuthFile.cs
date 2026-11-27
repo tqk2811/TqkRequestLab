@@ -1,0 +1,14 @@
+using YamlDotNet.Serialization;
+
+namespace TqkRequestLab.Storage.Files;
+
+internal class AuthFile
+{
+    [YamlMember(Order = 0)] public string? Type { get; set; }
+    [YamlMember(Order = 1)] public string? Username { get; set; }
+    [YamlMember(Order = 2)] public string? Password { get; set; }
+    [YamlMember(Order = 3)] public string? Token { get; set; }
+    [YamlMember(Order = 4)] public string? Key { get; set; }
+    [YamlMember(Order = 5)] public string? Value { get; set; }
+    [YamlMember(Order = 6)] public string? In { get; set; }
+}
