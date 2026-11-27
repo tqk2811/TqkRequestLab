@@ -45,6 +45,7 @@ public class GitIgnoreGuard
         StringBuilder sb = new(existing);
         if (sb.Length > 0 && !existing.EndsWith('\n')) sb.Append(newLine);
         foreach (string entry in missing) sb.Append(entry).Append(newLine);
+        _files.RaiseFileWriting(path);
         File.WriteAllText(path, sb.ToString(), new UTF8Encoding(false));
         _files.RaiseFileWritten(path);
         return true;

@@ -27,6 +27,7 @@ public sealed class WorkspaceWatcher : IDisposable
         _files = files;
         _debounce = debounce ?? TimeSpan.FromMilliseconds(400);
         _timer = new Timer(_ => Flush(), null, Timeout.Infinite, Timeout.Infinite);
+        _files.FileWriting += OnOwnWrite;
         _files.FileWritten += OnOwnWrite;
 
         _watcher = new FileSystemWatcher(_rootPath)
@@ -90,6 +91,7 @@ public sealed class WorkspaceWatcher : IDisposable
     {
         if (_disposed) return;
         _disposed = true;
+        _files.FileWriting -= OnOwnWrite;
         _files.FileWritten -= OnOwnWrite;
         _watcher.Dispose();
         _timer.Dispose();

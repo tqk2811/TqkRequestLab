@@ -35,4 +35,24 @@ public class SlugAndWatcherTests
         }
         Assert.Fail("External change was not reported.");
     }
+
+    /// <summary>
+    /// Sự kiện của FileSystemWatcher tới trên thread khác, có thể trước khi <c>FileWritten</c> kịp phát;
+    /// handler chậm đứng trước watcher giả lập đúng khe đua đó (lỗi cũ: watcher báo cả file app tự ghi).
+    /// </summary>
+    [Fact]
+    public async Task Watcher_IgnoresOwnWrite_WhenFsEventArrivesBeforeFileWritten()
+    {
+        using TempDirectory dir = new();
+        WorkspaceStore store = new(dir.Path);
+        store.Initialize();
+        store.Files.FileWritten += _ => Thread.Sleep(500);
+        using WorkspaceWatcher watcher = new(dir.Path, store.Files, TimeSpan.FromMilliseconds(50));
+        List<string> changed = new();
+        watcher.Changed += paths => { lock (changed) changed.AddRange(paths); };
+
+        store.CreateRequest(store.Load().Requests, new Core.Models.HttpRequestItem { Name = "Slow" });
+        await Task.Delay(400);
+        lock (changed) Assert.DoesNotContain(changed, p => p.EndsWith("slow.req.yaml"));
+    }
 }

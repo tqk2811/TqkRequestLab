@@ -24,6 +24,12 @@ public class YamlFileAccess
         .IgnoreUnmatchedProperties()
         .Build();
 
+    /// <summary>
+    /// Phát NGAY TRƯỚC khi ghi một file (đường dẫn đầy đủ). Sự kiện của <see cref="FileSystemWatcher"/> chạy trên thread khác
+    /// và có thể tới trước khi <see cref="FileWritten"/> kịp phát, nên phía theo dõi phải đánh dấu file từ lúc này.
+    /// </summary>
+    public event Action<string>? FileWriting;
+
     /// <summary>Phát sau khi thật sự ghi một file (đường dẫn đầy đủ).</summary>
     public event Action<string>? FileWritten;
 
@@ -46,10 +52,13 @@ public class YamlFileAccess
 
         string? dir = Path.GetDirectoryName(path);
         if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+        RaiseFileWriting(path);
         File.WriteAllText(path, text, _utf8NoBom);
         FileWritten?.Invoke(Path.GetFullPath(path));
         return true;
     }
+
+    internal void RaiseFileWriting(string path) => FileWriting?.Invoke(Path.GetFullPath(path));
 
     internal void RaiseFileWritten(string path) => FileWritten?.Invoke(Path.GetFullPath(path));
 
