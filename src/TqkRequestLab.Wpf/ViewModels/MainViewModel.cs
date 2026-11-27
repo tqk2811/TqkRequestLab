@@ -59,6 +59,7 @@ public partial class MainViewModel : ObservableObject, IDisposable, IEditorHost
     private CancellationTokenSource? _sendCts;
     private string? _lastRequestPath;
     private bool _resolvingConflict;
+    private int _workspaceGeneration;
     private string? _pendingConflictPath;
 
     public MainViewModel(IDialogService dialogs, Dispatcher dispatcher, SettingsViewModel settings)
@@ -113,6 +114,8 @@ public partial class MainViewModel : ObservableObject, IDisposable, IEditorHost
             store.Initialize();
             _store = store;
             _oauth = new OAuth2Client(_oauthHttp, FileOAuth2TokenStore.ForWorkspace(store.RootPath), new ShellBrowserLauncher());
+            _sendCts?.Cancel();
+            _workspaceGeneration++;
             _runtimeVariables.Clear();
             _watcher = new WorkspaceWatcher(store.RootPath, store.Files);
             _watcher.Changed += paths => _dispatcher.BeginInvoke(() => OnExternalChange(paths));
@@ -415,7 +418,15 @@ public partial class MainViewModel : ObservableObject, IDisposable, IEditorHost
             Func<RequestExecutionContext, CancellationToken, Task<RequestResult>>? send = editor is McpRequestEditorViewModel { Connection: not null } mcp
                 ? (c, ct) => SendMcpAsync(mcp, c, ct)
                 : null;
-            RequestRunResult run = await CreatePipeline().RunAsync(context, _runtimeVariables, send, _sendCts.Token);
+            // Script chạy trên thread pool: đưa bản sao, chép kết quả lại trên UI thread (mở workspace khác giữa chừng thì bỏ).
+            int generation = _workspaceGeneration;
+            Dictionary<string, string> runtime = new(_runtimeVariables);
+            RequestRunResult run = await CreatePipeline().RunAsync(context, runtime, send, _sendCts.Token);
+            if (generation == _workspaceGeneration)
+            {
+                _runtimeVariables.Clear();
+                foreach ((string key, string value) in runtime) _runtimeVariables[key] = value;
+            }
             RequestResult result = run.Result;
             Response = new ResponseViewModel(run);
             StatusMessage = result.Error ?? $"{Response.StatusText} in {Response.TimeText}";
