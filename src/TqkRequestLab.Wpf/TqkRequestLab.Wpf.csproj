@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<OutputType>WinExe</OutputType>
+		<TargetFramework>net10.0-windows</TargetFramework>
+		<UseWPF>true</UseWPF>
+		<AssemblyName>TqkRequestLab</AssemblyName>
+		<RootNamespace>TqkRequestLab.Wpf</RootNamespace>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="AvalonEdit" Version="6.3.1.120" />
+		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\TqkRequestLab.Core\TqkRequestLab.Core.csproj" />
+		<ProjectReference Include="..\TqkRequestLab.Storage\TqkRequestLab.Storage.csproj" />
+		<ProjectReference Include="..\TqkRequestLab.Protocols.Http\TqkRequestLab.Protocols.Http.csproj" />
+	</ItemGroup>
+
+</Project>
