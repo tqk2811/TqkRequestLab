@@ -21,6 +21,32 @@ public class FileOAuth2TokenStore : IOAuth2TokenStore
     public FileOAuth2TokenStore(string path)
     {
         _path = path;
+        // Khoá liên tiến trình (app và CLI cùng workspace): đọc-sửa-ghi không được xen nhau, không thì mất token của bên kia.
+        string key = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(Path.GetFullPath(path).ToUpperInvariant())))[..32];
+        _mutexName = @"Local\TqkRequestLab-oauth2-" + key;
+    }
+
+    private readonly string _mutexName;
+
+    private T WithFileLock<T>(Func<T> action)
+    {
+        using Mutex mutex = new(false, _mutexName);
+        try
+        {
+            mutex.WaitOne();
+        }
+        catch (AbandonedMutexException)
+        {
+            // Tiến trình kia chết khi đang giữ khoá: file vẫn nguyên vẹn nhờ ghi atomic, lấy khoá dùng tiếp.
+        }
+        try
+        {
+            return action();
+        }
+        finally
+        {
+            mutex.ReleaseMutex();
+        }
     }
 
     /// <summary>Store của workspace: <c>.trl/oauth2-tokens.json</c>.</summary>
@@ -29,29 +55,32 @@ public class FileOAuth2TokenStore : IOAuth2TokenStore
 
     public OAuth2Token? Get(string key)
     {
-        lock (_lock) return ReadAll().GetValueOrDefault(key);
+        lock (_lock) return WithFileLock(() => ReadAll().GetValueOrDefault(key));
     }
 
     public void Set(string key, OAuth2Token? token)
     {
-        lock (_lock)
+        lock (_lock) WithFileLock(() => SetCore(key, token));
+    }
+
+    private bool SetCore(string key, OAuth2Token? token)
+    {
+        Dictionary<string, OAuth2Token> all = ReadAll();
+        if (token is null) all.Remove(key);
+        else all[key] = token;
+        Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
+        // Ghi ra file tạm cùng thư mục rồi thay thế: tiến trình khác (app/CLI) đọc giữa chừng không thấy file cụt.
+        string temp = _path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
         {
-            Dictionary<string, OAuth2Token> all = ReadAll();
-            if (token is null) all.Remove(key);
-            else all[key] = token;
-            Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-            // Ghi ra file tạm cùng thư mục rồi thay thế: tiến trình khác (app/CLI) đọc giữa chừng không thấy file cụt.
-            string temp = _path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-            try
-            {
-                File.WriteAllText(temp, JsonSerializer.Serialize(all, _json), new UTF8Encoding(false));
-                Retry(() => File.Move(temp, _path, overwrite: true));
-            }
-            finally
-            {
-                if (File.Exists(temp)) File.Delete(temp);
-            }
+            File.WriteAllText(temp, JsonSerializer.Serialize(all, _json), new UTF8Encoding(false));
+            Retry(() => File.Move(temp, _path, overwrite: true));
         }
+        finally
+        {
+            if (File.Exists(temp)) File.Delete(temp);
+        }
+        return true;
     }
 
     private Dictionary<string, OAuth2Token> ReadAll()

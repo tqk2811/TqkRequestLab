@@ -32,4 +32,22 @@ public class FileOAuth2TokenStoreTests
         Assert.Equal(0, misses);
         Assert.Empty(Directory.GetFiles(dir.Path, "*.tmp"));
     }
+
+    [Fact]
+    public async Task ConcurrentWritersInSeparateStores_DoNotLoseTokens()
+    {
+        using TempDirectory dir = new();
+        string path = dir.Combine("tokens.json");
+        Task[] writers = Enumerable.Range(0, 4).Select(w => Task.Run(() =>
+        {
+            FileOAuth2TokenStore store = new(path); // mỗi store một khoá riêng trong tiến trình, như app và CLI
+            for (int i = 0; i < 25; i++) store.Set($"w{w}-{i}", new OAuth2Token { AccessToken = "t" });
+        })).ToArray();
+        await Task.WhenAll(writers);
+
+        FileOAuth2TokenStore reader = new(path);
+        for (int w = 0; w < 4; w++)
+            for (int i = 0; i < 25; i++)
+                Assert.NotNull(reader.Get($"w{w}-{i}"));
+    }
 }
