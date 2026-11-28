@@ -178,4 +178,69 @@ public class CliApplicationTests
         (int code, _, _) = await Run(args);
         Assert.Equal(CliApplication.ExitUsage, code);
     }
+
+    [Theory]
+    [InlineData("--timeout", "abc")]
+    [InlineData("--timeout", "-1")]
+    [InlineData("--timeout")]
+    public async Task InvalidTimeout_ReturnsExitUsage(params string[] timeoutArgs)
+    {
+        (int code, _, string error) = await Run(["run", ".", .. timeoutArgs]);
+        Assert.Equal(CliApplication.ExitUsage, code);
+        Assert.NotEmpty(error);
+    }
+
+    [Fact]
+    public async Task InvalidReporter_ReturnsExitUsage_AndNamesTheOption()
+    {
+        (int code, _, string error) = await Run("run", ".", "--reporter", "xml");
+        Assert.Equal(CliApplication.ExitUsage, code);
+        Assert.Contains("--reporter", error);
+    }
+
+    [Fact]
+    public async Task UnknownOption_ReturnsExitUsage()
+    {
+        (int code, _, string error) = await Run("run", ".", "--nope");
+        Assert.Equal(CliApplication.ExitUsage, code);
+        Assert.Contains("--nope", error);
+    }
+
+    [Fact]
+    public async Task MissingWorkspaceArgument_ReturnsExitUsage()
+    {
+        (int code, _, string error) = await Run("run", "--bail");
+        Assert.Equal(CliApplication.ExitUsage, code);
+        Assert.Contains("workspace", error);
+    }
+
+    [Theory]
+    [InlineData("--help")]
+    [InlineData("-h")]
+    [InlineData("help")]
+    [InlineData("run", "--help")]
+    public async Task Help_PrintsUsage_ReturnsExitSuccess(params string[] args)
+    {
+        (int code, string output, string error) = await Run(args);
+        Assert.Equal(CliApplication.ExitSuccess, code);
+        Assert.Contains("run", output);
+        Assert.Empty(error);
+    }
+
+    [Fact]
+    public async Task NoArguments_PrintsHelp_ReturnsExitUsage()
+    {
+        (int code, string output, _) = await Run();
+        Assert.Equal(CliApplication.ExitUsage, code);
+        Assert.Contains("--help", output);
+    }
+
+    [Fact]
+    public async Task ReporterIsCaseInsensitive()
+    {
+        using TempDirectory dir = new();
+        (int code, _, string error) = await Run("run", dir.Path, "--reporter", "JSON"); // chưa có workspace => lỗi workspace chứ không phải lỗi reporter
+        Assert.Equal(CliApplication.ExitUsage, code);
+        Assert.Contains("Not a workspace", error);
+    }
 }

@@ -8,6 +8,10 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+		<PackageReference Include="System.CommandLine" Version="3.0.0" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<ProjectReference Include="..\TqkRequestLab.Core\TqkRequestLab.Core.csproj" />
 		<ProjectReference Include="..\TqkRequestLab.Storage\TqkRequestLab.Storage.csproj" />
 		<ProjectReference Include="..\TqkRequestLab.Automation\TqkRequestLab.Automation.csproj" />
