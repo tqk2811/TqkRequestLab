@@ -39,12 +39,15 @@ public static class ChangeSummary
         return string.IsNullOrWhiteSpace(sourceName) ? summary : summary + " (" + sourceName + ")";
     }
 
-    /// <summary>Cắt theo ký tự, không cắt đôi cặp surrogate.</summary>
-    public static string Cut(string text, int max)
+    /// <summary>Cắt kèm dấu <c>…</c>, không cắt đôi cặp surrogate.</summary>
+    public static string Cut(string text, int max) => text.Length <= max ? text : Take(text, max) + "…";
+
+    /// <summary>Tối đa <paramref name="max"/> ký tự đầu, không cắt đôi cặp surrogate (thiếu một ký tự nếu điểm cắt rơi giữa cặp).</summary>
+    public static string Take(string text, int max)
     {
         if (text.Length <= max) return text;
         int end = max > 0 && char.IsHighSurrogate(text[max - 1]) ? max - 1 : max;
-        return text[..end] + "…";
+        return text[..end];
     }
 
     /// <summary>Làm sạch chuỗi do AI đưa vào trước khi hiện trong hộp thoại: bỏ ký tự điều khiển và ký tự định hướng (bidi override) — xuống dòng/tab thành khoảng trắng, trừ khi giữ xuống dòng.</summary>

@@ -10,7 +10,8 @@
         Title="{l:Loc Mcp.Title}" Width="620" SizeToContent="Height" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" Style="{StaticResource {x:Type Window}}">
     <StackPanel Margin="16">
-        <TextBlock Text="{l:Loc Mcp.Description}" TextWrapping="Wrap" Foreground="{DynamicResource Brush.TextMuted}" Margin="0,0,0,12" />
+        <TextBlock Text="{l:Loc Mcp.Description}" TextWrapping="Wrap" Foreground="{DynamicResource Brush.TextMuted}" Margin="0,0,0,6" />
+        <TextBlock Text="{l:Loc Mcp.SecretsWarning}" TextWrapping="Wrap" Foreground="{DynamicResource Brush.Warning}" Margin="0,0,0,12" />
 
         <CheckBox Content="{l:Loc Mcp.Enable}" IsChecked="{Binding IsEnabled}" Margin="0,0,0,12" />
 

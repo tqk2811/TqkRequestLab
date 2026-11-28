@@ -280,6 +280,7 @@
   <data name="Status.ConflictLoadedDisk" xml:space="preserve"><value>Đã nạp bản trên đĩa; phần đang sửa bị bỏ.</value></data>
   <data name="Status.ConflictPending" xml:space="preserve"><value>Request đang mở bị đổi trên đĩa và xung đột chưa giải; khi lưu sẽ được hỏi lại.</value></data>
   <data name="Mcp.Title" xml:space="preserve"><value>MCP server</value></data>
+  <data name="Mcp.SecretsWarning" xml:space="preserve"><value>AI đọc được response, header và log script, trong đó có thể có token hoặc bí mật khác.</value></data>
   <data name="Mcp.Description" xml:space="preserve"><value>Cho công cụ AI (Claude Code, Claude Desktop...) điều khiển app qua MCP: đọc và gửi request, sửa workspace, nhập và dùng git. Server chỉ nghe trên 127.0.0.1 và mọi lời gọi phải kèm token bên dưới.</value></data>
   <data name="Mcp.Enable" xml:space="preserve"><value>Bật MCP server</value></data>
   <data name="Mcp.Port" xml:space="preserve"><value>Cổng:</value></data>

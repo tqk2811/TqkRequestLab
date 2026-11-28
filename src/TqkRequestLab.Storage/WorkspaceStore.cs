@@ -236,11 +236,27 @@ public class WorkspaceStore
         if (Directory.Exists(folder.DirectoryPath))
         {
             Files.RaiseFileWriting(folder.DirectoryPath);
-            foreach (string f in Directory.EnumerateFiles(folder.DirectoryPath, "*", SearchOption.AllDirectories)) File.SetAttributes(f, FileAttributes.Normal);
+            PrepareForDelete(folder.DirectoryPath);
             Directory.Delete(folder.DirectoryPath, true);
             Files.RaiseFileWritten(folder.DirectoryPath);
         }
         folder.Parent.Folders.Remove(folder);
+    }
+
+    /// <summary>
+    /// Bỏ cờ ReadOnly của file bên trong (để <see cref="Directory.Delete(string, bool)"/> xoá được) và gỡ trước các junction/symlink thư mục
+    /// mà không đi vào chúng: file ở đích nằm ngoài folder, không được đụng. Gỡ trước vì xoá đệ quy của .NET báo lỗi truy cập với junction.
+    /// </summary>
+    private static void PrepareForDelete(string directory)
+    {
+        EnumerationOptions options = new() { AttributesToSkip = 0 };
+        foreach (string sub in Directory.EnumerateDirectories(directory, "*", options))
+        {
+            if (File.GetAttributes(sub).HasFlag(FileAttributes.ReparsePoint)) Directory.Delete(sub, false);
+            else PrepareForDelete(sub);
+        }
+        foreach (string file in Directory.EnumerateFiles(directory, "*", options))
+            if (!File.GetAttributes(file).HasFlag(FileAttributes.ReparsePoint)) File.SetAttributes(file, FileAttributes.Normal);
     }
 
     private SecretSettings LoadSecrets()

@@ -158,6 +158,17 @@ public class McpHostServerTests
     }
 
     [Fact]
+    public async Task AfterDispose_StartThrows_AndNothingListens()
+    {
+        McpHostServer server = await StartAsync();
+        await server.DisposeAsync();
+
+        Assert.False(server.IsRunning);
+        await Assert.ThrowsAsync<ObjectDisposedException>(() => server.StartAsync(new McpHostOptions { Port = 0, Token = Token }));
+        Assert.False(server.IsRunning);
+    }
+
+    [Fact]
     public async Task PortInUse_ThrowsIOException_AndStopReleasesPort()
     {
         await using McpHostServer first = await StartAsync();

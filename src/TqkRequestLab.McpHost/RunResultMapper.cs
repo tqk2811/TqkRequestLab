@@ -87,11 +87,11 @@ public class RunResultMapper
             return (null, $"Binary body ({bytes.Length} bytes) omitted.");
         }
         if (text.Length <= _maxBodyChars) return (text, null);
-        return (text[.._maxBodyChars], $"Body truncated to {_maxBodyChars} of {text.Length} characters; pass a larger max_body_chars to see more.");
+        return (ChangeSummary.Take(text, _maxBodyChars), $"Body truncated to {_maxBodyChars} of {text.Length} characters; pass a larger max_body_chars to see more.");
     }
 
     private static StreamMessageInfo ToMessage(StreamMessage m) => new(
         Math.Round(m.Offset.TotalMilliseconds, 1),
         m.Direction.ToString().ToLowerInvariant(),
-        m.Content.Length <= MaxMessageChars ? m.Content : m.Content[..MaxMessageChars] + "…");
+        ChangeSummary.Cut(m.Content, MaxMessageChars));
 }

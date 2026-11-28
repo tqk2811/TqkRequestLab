@@ -1,6 +1,7 @@
 using System.Windows.Threading;
 using TqkRequestLab.Automation.Models;
 using TqkRequestLab.Automation.Runner.Models;
+using TqkRequestLab.McpHost;
 using TqkRequestLab.McpHost.Interfaces;
 using TqkRequestLab.McpHost.Models;
 using TqkRequestLab.Wpf.ViewModels;
@@ -10,11 +11,13 @@ namespace TqkRequestLab.Wpf.Services;
 /// <summary>
 /// Cài <see cref="IWorkspaceController"/> cho MCP server nhúng: mọi lời gọi (đến từ thread pool của Kestrel) được đưa về UI thread
 /// rồi chạy đúng đường đi của <see cref="MainViewModel"/>. Không sở hữu <see cref="MainViewModel"/>.
+/// Sau <see cref="Close"/> (app đang thoát) mọi lời gọi báo lỗi cho AI thay vì chạy vào view model đang dọn.
 /// </summary>
 public class McpWorkspaceController : IWorkspaceController
 {
     private readonly MainViewModel _main;
     private readonly Dispatcher _dispatcher;
+    private volatile bool _closed;
 
     public McpWorkspaceController(MainViewModel main, Dispatcher dispatcher)
     {
@@ -22,11 +25,26 @@ public class McpWorkspaceController : IWorkspaceController
         _dispatcher = dispatcher;
     }
 
+    /// <summary>Gọi lúc thoát app, trước khi dừng server.</summary>
+    public void Close() => _closed = true;
+
+    /// <summary>Kiểm cả trước khi đưa sang UI thread lẫn lúc tới lượt chạy (lời gọi có thể đã xếp hàng trước khi đóng).</summary>
+    private void ThrowIfClosed()
+    {
+        if (_closed || _dispatcher.HasShutdownStarted) throw new WorkspaceOperationException("TqkRequestLab is closing.");
+    }
+
     private Task<T> Ui<T>(Func<T> action, CancellationToken cancellationToken)
-        => _dispatcher.InvokeAsync(action, DispatcherPriority.Normal, cancellationToken).Task;
+    {
+        ThrowIfClosed();
+        return _dispatcher.InvokeAsync(() => { ThrowIfClosed(); return action(); }, DispatcherPriority.Normal, cancellationToken).Task;
+    }
 
     private Task<T> UiAsync<T>(Func<Task<T>> action, CancellationToken cancellationToken)
-        => _dispatcher.InvokeAsync(action, DispatcherPriority.Normal, cancellationToken).Task.Unwrap();
+    {
+        ThrowIfClosed();
+        return _dispatcher.InvokeAsync(() => { ThrowIfClosed(); return action(); }, DispatcherPriority.Normal, cancellationToken).Task.Unwrap();
+    }
 
     public Task<WorkspaceInfo> GetWorkspaceInfoAsync(CancellationToken cancellationToken)
         => Ui(_main.McpGetInfo, cancellationToken);

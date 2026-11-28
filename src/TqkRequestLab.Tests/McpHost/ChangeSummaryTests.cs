@@ -1,3 +1,6 @@
+using System.Text;
+using TqkRequestLab.Automation.Models;
+using TqkRequestLab.Core.Models;
 using TqkRequestLab.Core.Variables;
 using TqkRequestLab.Importers;
 using TqkRequestLab.McpHost;
@@ -40,6 +43,18 @@ public class ChangeSummaryTests
         string text = "ab\U0001F600cd"; // a b [high low] c d
         Assert.Equal("ab…", ChangeSummary.Cut(text, 3));
         Assert.Equal("ab\U0001F600…", ChangeSummary.Cut(text, 4));
+        Assert.Equal("ab", ChangeSummary.Take(text, 3));
+    }
+
+    [Fact]
+    public void ResponseBody_TruncationDoesNotSplitSurrogatePair()
+    {
+        RunResultMapper mapper = new(3);
+        ResponseInfo info = mapper.ToResponse(new RequestRunResult
+        {
+            Result = new RequestResult { StatusCode = 200, Body = Encoding.UTF8.GetBytes("ab\U0001F600cd") },
+        });
+        Assert.Equal("ab", info.Body);
     }
 
     [Fact]

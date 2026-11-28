@@ -19,7 +19,8 @@ namespace TqkRequestLab.McpHost;
 /// Mọi request phải có <c>Authorization: Bearer &lt;token&gt;</c> (chặn trang web trong trình duyệt gọi vào localhost),
 /// <c>Host</c> là <c>127.0.0.1</c>/<c>localhost</c> đúng cổng đang nghe (chặn DNS rebinding) và nếu có <c>Origin</c> thì phải là loopback.
 /// Không sở hữu <see cref="IWorkspaceController"/>/<see cref="IChangeApprover"/>; sở hữu web host đang chạy.
-/// Start/Stop gọi tuần tự từ một thread (UI thread của app).
+/// Start/Stop gọi tuần tự từ một thread (UI thread của app); Dispose có thể gọi từ thread khác lúc thoát app,
+/// kể cả khi Start đang chạy dở (Start xong sẽ tự dừng lại).
 /// </summary>
 public sealed class McpHostServer : IAsyncDisposable
 {
@@ -27,9 +28,13 @@ public sealed class McpHostServer : IAsyncDisposable
 
     private static readonly TimeSpan _stopTimeout = TimeSpan.FromSeconds(3);
 
+    /// <summary>Lúc thoát app không chờ lâu phiên SSE của client: dừng gần như ngay.</summary>
+    private static readonly TimeSpan _disposeStopTimeout = TimeSpan.FromMilliseconds(500);
+
     private readonly IWorkspaceController _controller;
     private readonly IChangeApprover _approver;
-    private WebApplication? _app;
+    private volatile WebApplication? _app;
+    private volatile bool _disposed;
 
     public McpHostServer(IWorkspaceController controller, IChangeApprover approver)
     {
@@ -48,6 +53,7 @@ public sealed class McpHostServer : IAsyncDisposable
     {
         if (string.IsNullOrWhiteSpace(options.Token)) throw new ArgumentException("Token is empty.", nameof(options));
         if (options.Port is < 0 or > 65535) throw new ArgumentOutOfRangeException(nameof(options), "Port must be 0-65535.");
+        ObjectDisposedException.ThrowIf(_disposed, this);
         await StopAsync();
 
         WebApplicationBuilder builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { ContentRootPath = AppContext.BaseDirectory });
@@ -98,15 +104,22 @@ public sealed class McpHostServer : IAsyncDisposable
         string address = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()!.Addresses.First();
         Endpoint = new Uri(address.TrimEnd('/') + EndpointPath);
         _app = app;
+        if (_disposed)
+        {
+            // Dispose chạy trong lúc đang khởi động (thấy _app còn null nên không dừng gì): tự dừng, không để server sống sau khi thoát.
+            await StopCoreAsync(_disposeStopTimeout);
+            throw new ObjectDisposedException(nameof(McpHostServer));
+        }
     }
 
-    public async Task StopAsync()
+    public Task StopAsync() => StopCoreAsync(_stopTimeout);
+
+    private async Task StopCoreAsync(TimeSpan timeout)
     {
-        WebApplication? app = _app;
+        WebApplication? app = Interlocked.Exchange(ref _app, null);
         if (app is null) return;
-        _app = null;
         Endpoint = null;
-        using CancellationTokenSource cts = new(_stopTimeout);
+        using CancellationTokenSource cts = new(timeout);
         try
         {
             await app.StopAsync(cts.Token);
@@ -118,7 +131,11 @@ public sealed class McpHostServer : IAsyncDisposable
         await app.DisposeAsync();
     }
 
-    public ValueTask DisposeAsync() => new(StopAsync());
+    public ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        return new(StopCoreAsync(_disposeStopTimeout));
+    }
 
     /// <summary>Scheme <c>Bearer</c> không phân biệt hoa thường; token so thời gian hằng (không lộ độ dài khớp qua thời gian phản hồi).</summary>
     private static bool IsAuthorized(HttpRequest request, byte[] expectedToken)

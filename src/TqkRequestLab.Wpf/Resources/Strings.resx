@@ -280,6 +280,7 @@
   <data name="Status.ConflictLoadedDisk" xml:space="preserve"><value>Loaded the version on disk; your edits were discarded.</value></data>
   <data name="Status.ConflictPending" xml:space="preserve"><value>The open request changed on disk and the conflict is not resolved yet; you will be asked again when saving.</value></data>
   <data name="Mcp.Title" xml:space="preserve"><value>MCP server</value></data>
+  <data name="Mcp.SecretsWarning" xml:space="preserve"><value>The AI can read responses, headers and script logs, which may contain tokens or other secrets.</value></data>
   <data name="Mcp.Description" xml:space="preserve"><value>Let AI tools (Claude Code, Claude Desktop...) control this app through MCP: read and send requests, edit the workspace, import and use git. The server listens on 127.0.0.1 only and every call must carry the token below.</value></data>
   <data name="Mcp.Enable" xml:space="preserve"><value>Enable MCP server</value></data>
   <data name="Mcp.Port" xml:space="preserve"><value>Port:</value></data>

@@ -48,6 +48,7 @@ public partial class MainViewModel : ObservableObject, IDisposable, IEditorHost
     private readonly WebSocketRequestExecutor _ws = new();
     private readonly ScriptRunner _scripts = new();
     private readonly System.Net.Http.HttpClient _oauthHttp = new();
+    private readonly McpWorkspaceController _mcpController;
 
     /// <summary>Biến do script đặt (<c>trl.variables.set</c>), sống tới khi mở workspace khác.</summary>
     private readonly Dictionary<string, string> _runtimeVariables = new();
@@ -70,8 +71,9 @@ public partial class MainViewModel : ObservableObject, IDisposable, IEditorHost
         _graphQl = new GraphQlRequestExecutor(_http);
         _introspector = new GraphQlIntrospector(_graphQl);
         _statusMessage = _loc["Status.OpenWorkspace"];
+        _mcpController = new McpWorkspaceController(this, dispatcher);
         Mcp = new McpServerViewModel(settings, dialogs, new McpHost.McpHostServer(
-            new McpWorkspaceController(this, dispatcher), new McpChangeApprover(settings.Values, dialogs, dispatcher)));
+            _mcpController, new McpChangeApprover(settings.Values, dialogs, dispatcher)));
     }
 
     public SettingsViewModel Settings { get; }
@@ -278,6 +280,8 @@ public partial class MainViewModel : ObservableObject, IDisposable, IEditorHost
         RequestEditorBase? keepEditor = editingPath is not null ? Editor : null;
 
         _workspace = _store.Load();
+        // Request/folder đã bị xoá (từ giao diện, MCP hay bên ngoài): bỏ kết quả gửi gần nhất của chúng.
+        foreach (string gone in _lastResults.Keys.Where(p => !File.Exists(p)).ToList()) _lastResults.Remove(gone);
         Title = $"{_workspace.Settings.Name} - TqkRequestLab";
 
         Environments.Clear();
@@ -683,7 +687,8 @@ public partial class MainViewModel : ObservableObject, IDisposable, IEditorHost
 
     public void Dispose()
     {
-        // Dừng MCP trước để AI không gọi vào lúc đang dọn.
+        // Dừng MCP trước để AI không gọi vào lúc đang dọn: chặn lời gọi mới/đang xếp hàng rồi mới tắt server.
+        _mcpController.Close();
         Mcp.Dispose();
         _watcher?.Dispose();
         _sendCts?.Cancel();

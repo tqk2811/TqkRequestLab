@@ -29,11 +29,11 @@ Chưa có gửi request phụ trong script (`trl.sendRequest`), không `await`/P
 
 ## [Vừa] MCP server nhúng: phần chưa làm
 
-`rename_folder` chỉ đổi tên hiển thị (thư mục và đường dẫn request giữ nguyên); chưa có tool đổi tên/di chuyển/sắp xếp request (chung với mục đổi tên, kéo thả trong cây). Request WebSocket không gửi được qua MCP. `get_last_response` chỉ nhớ trong phiên app (chung với mục lưu lịch sử response). AI sửa biến trong lúc cửa sổ Variables đang mở thì bấm Save ở cửa sổ đó sẽ ghi đè thay đổi của AI. Chưa có tool git pull/push, chưa có MCP resources/prompts, nút chép cấu hình mới có lệnh `claude mcp add` (chưa có mẫu JSON cho Claude Desktop/client khác). Đổi cổng/token thì server khởi động lại, phiên MCP đang mở bị ngắt.
+`rename_folder` chỉ đổi tên hiển thị (thư mục và đường dẫn request giữ nguyên); chưa có tool đổi tên/di chuyển/sắp xếp request (chung với mục đổi tên, kéo thả trong cây). Request WebSocket không gửi được qua MCP. `get_last_response` chỉ nhớ trong phiên app (chung với mục lưu lịch sử response). AI sửa biến trong lúc cửa sổ Variables đang mở thì bấm Save ở cửa sổ đó sẽ ghi đè thay đổi của AI. Chưa có tool git pull/push, chưa có MCP resources/prompts, nút chép cấu hình mới có lệnh `claude mcp add` (chưa có mẫu JSON cho Claude Desktop/client khác). Đổi cổng/token thì server khởi động lại, phiên MCP đang mở bị ngắt. `git_commit` một file được rename trong working tree kéo theo tên cũ (để commit xoá nó) mà không kiểm tên cũ có nằm trong workspace không (hiếm: chỉ khi git nhận rename từ ngoài vào trong thư mục workspace).
 
 ## [Thấp] Test cho phần MCP trong WPF
 
-`McpWorkspaceController`/`MainViewModel.Mcp.cs` (đưa về UI thread, nạp lại cây, hỏi xung đột khi editor đang sửa đúng file AI ghi) và `McpChangeApprover` chưa có test tự động; project test không tham chiếu WPF nên mới test được phần thư viện `TqkRequestLab.McpHost` với controller giả. Cần test UI hoặc tách thêm logic khỏi ViewModel.
+`McpWorkspaceController`/`MainViewModel.Mcp.cs` (đưa về UI thread, nạp lại cây, hỏi xung đột khi editor đang sửa đúng file AI ghi) và `McpChangeApprover` chưa có test tự động; project test không tham chiếu WPF nên mới test được phần thư viện `TqkRequestLab.McpHost` với controller giả. Cần test UI hoặc tách thêm logic khỏi ViewModel. Các phần chưa có test vì lý do này: chặn sửa khi hộp thoại xung đột đang mở, gửi qua MCP không đè response khi giao diện đang Send, bỏ `_lastResults` của request đã xoá (dọn trong `Reload`), `McpWorkspaceController.Close` lúc thoát app; `McpHostServer` tự dừng khi Dispose chạy giữa lúc Start (race, chưa dựng được test ổn định).
 
 ## [Thấp] Runner/CLI: tuỳ chọn còn thiếu
 

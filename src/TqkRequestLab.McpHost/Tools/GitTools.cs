@@ -38,7 +38,7 @@ public sealed class GitTools
             int max = max_chars <= 0 ? DefaultMaxDiffChars : max_chars;
             return diff.Length <= max
                 ? new { diff, truncated = false }
-                : new { diff = diff[..max], truncated = true };
+                : new { diff = ChangeSummary.Take(diff, max), truncated = true };
         });
 
     [McpServerTool(Name = "git_commit", Destructive = false)]
