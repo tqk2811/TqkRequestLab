@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using ModelContextProtocol.Server;
+using TqkRequestLab.Importers;
 using TqkRequestLab.McpHost.Enums;
 using TqkRequestLab.McpHost.Interfaces;
 using TqkRequestLab.McpHost.Models;
@@ -12,6 +13,7 @@ public sealed class ImportTools
 {
     private readonly IWorkspaceController _controller;
     private readonly ToolRunner _runner;
+    private readonly ImportFormatRegistry _formats = new();
 
     public ImportTools(IWorkspaceController controller, ToolRunner runner)
     {
@@ -26,6 +28,9 @@ public sealed class ImportTools
         [Description("Target folder path; omit for the root.")] string? folder_path = null,
         [Description("Name used when the content has no collection name (e.g. the original file name without extension).")] string? source_name = null,
         CancellationToken cancellationToken = default)
-        => _runner.RunChangeAsync(new ChangeRequest(ChangeKind.Import, string.IsNullOrWhiteSpace(folder_path) ? "requests" : folder_path, source_name),
-            () => _controller.ImportAsync(folder_path, content, source_name, cancellationToken), cancellationToken);
+        => _runner.RunAsync(() =>
+            // Đọc thử trước để hộp thoại xác nhận hiện định dạng và số request; nội dung hỏng thì báo lỗi luôn, không hỏi.
+            _runner.ApproveThenRunAsync(
+                new ChangeRequest(ChangeKind.Import, string.IsNullOrWhiteSpace(folder_path) ? "requests" : folder_path, ChangeSummary.Import(_formats, content, source_name)),
+                () => _controller.ImportAsync(folder_path, content, source_name, cancellationToken), cancellationToken));
 }

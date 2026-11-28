@@ -51,7 +51,7 @@ public sealed class GitTools
         {
             // Lấy đúng danh sách file trước để hộp thoại xác nhận liệt kê chúng; commit đúng danh sách đã duyệt.
             IReadOnlyList<string> files = await _controller.GetGitCommitFilesAsync(paths, cancellationToken);
-            return await _runner.ApproveThenRunAsync(new ChangeRequest(ChangeKind.GitCommit, string.Join(", ", files), message),
+            return await _runner.ApproveThenRunAsync(new ChangeRequest(ChangeKind.GitCommit, ChangeSummary.FileList(files), message),
                 async () => new { sha = await _controller.GitCommitAsync(message, files, cancellationToken), files }, cancellationToken);
         });
 }

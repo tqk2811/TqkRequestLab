@@ -464,20 +464,18 @@ public partial class MainViewModel : ObservableObject, IDisposable, IEditorHost
     }
 
     /// <summary>
-    /// Chạy pipeline với bản sao biến runtime: script chạy trên thread pool nên đưa bản sao, chép kết quả lại trên UI thread
-    /// (mở workspace khác giữa chừng thì bỏ). Dùng chung cho Send và gửi từ MCP.
+    /// Chạy pipeline với bản sao biến runtime: script chạy trên thread pool nên đưa bản sao, chép lại trên UI thread
+    /// chỉ các khoá lần chạy này đã đổi/xoá (lần gửi khác chạy chồng — giao diện + MCP — không bị ghi đè hết);
+    /// mở workspace khác giữa chừng thì bỏ. Dùng chung cho Send và gửi từ MCP.
     /// </summary>
     private async Task<RequestRunResult> RunPipelineAsync(RequestExecutionContext context,
         Func<RequestExecutionContext, CancellationToken, Task<RequestResult>>? send, CancellationToken cancellationToken)
     {
         int generation = _workspaceGeneration;
-        Dictionary<string, string> runtime = new(_runtimeVariables);
+        Dictionary<string, string> start = new(_runtimeVariables);
+        Dictionary<string, string> runtime = new(start);
         RequestRunResult run = await CreatePipeline().RunAsync(context, runtime, send, cancellationToken);
-        if (generation == _workspaceGeneration)
-        {
-            _runtimeVariables.Clear();
-            foreach ((string key, string value) in runtime) _runtimeVariables[key] = value;
-        }
+        if (generation == _workspaceGeneration) RuntimeVariableMerge.Apply(start, runtime, _runtimeVariables);
         return run;
     }
 

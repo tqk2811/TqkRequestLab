@@ -44,8 +44,13 @@ public sealed class EditTools
         [Description("Request path.")] string path,
         [Description(YamlHelp)] string yaml,
         CancellationToken cancellationToken = default)
-        => _runner.RunChangeAsync(new ChangeRequest(ChangeKind.UpdateRequest, path),
-            async () => { await _controller.UpdateRequestAsync(path, yaml, cancellationToken); return new { path }; }, cancellationToken);
+        => _runner.RunAsync(async () =>
+        {
+            // Hộp thoại xác nhận hiện các dòng YAML thay đổi so với bản hiện tại.
+            RequestDefinition current = await _controller.GetRequestAsync(path, cancellationToken);
+            return await _runner.ApproveThenRunAsync(new ChangeRequest(ChangeKind.UpdateRequest, path, ChangeSummary.YamlDiff(current.Yaml, yaml)),
+                async () => { await _controller.UpdateRequestAsync(path, yaml, cancellationToken); return new { path }; }, cancellationToken);
+        });
 
     [McpServerTool(Name = "delete_request", Destructive = true)]
     [Description("Delete a request file.")]
