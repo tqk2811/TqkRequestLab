@@ -27,6 +27,14 @@ Chưa có password grant, implicit, device code, `client_secret_post`/JWT client
 
 Chưa có gửi request phụ trong script (`trl.sendRequest`), không `await`/Promise, chưa đọc/ghi environment bền vững (biến `trl.variables.set` chỉ sống trong phiên app hoặc một lượt chạy collection, chưa có chỗ xem/xoá trong UI), chưa có script cấp folder/workspace, chưa có thư viện (crypto, base64 tiện dụng). Màu tô cú pháp JS theme tối chung vấn đề với mục AvalonEdit.
 
+## [Vừa] MCP server nhúng: phần chưa làm
+
+`rename_folder` chỉ đổi tên hiển thị (thư mục và đường dẫn request giữ nguyên); chưa có tool đổi tên/di chuyển/sắp xếp request (chung với mục đổi tên, kéo thả trong cây). Request WebSocket không gửi được qua MCP. `get_last_response` chỉ nhớ trong phiên app (chung với mục lưu lịch sử response). AI sửa biến trong lúc cửa sổ Variables đang mở thì bấm Save ở cửa sổ đó sẽ ghi đè thay đổi của AI. Chưa có tool git pull/push, chưa có MCP resources/prompts, nút chép cấu hình mới có lệnh `claude mcp add` (chưa có mẫu JSON cho Claude Desktop/client khác). Đổi cổng/token thì server khởi động lại, phiên MCP đang mở bị ngắt.
+
+## [Thấp] Test cho phần MCP trong WPF
+
+`McpWorkspaceController`/`MainViewModel.Mcp.cs` (đưa về UI thread, nạp lại cây, hỏi xung đột khi editor đang sửa đúng file AI ghi) và `McpChangeApprover` chưa có test tự động; project test không tham chiếu WPF nên mới test được phần thư viện `TqkRequestLab.McpHost` với controller giả. Cần test UI hoặc tách thêm logic khỏi ViewModel.
+
 ## [Thấp] Runner/CLI: tuỳ chọn còn thiếu
 
 Runner chưa có lặp nhiều lần/data file (CSV/JSON), delay giữa request, chọn từng request để chạy; WebSocket/SSE trong runner chạy tới khi hết `RequestTimeout` (CLI `--timeout`, mặc định 30 giây). CLI chưa có `--var name=value`, reporter HTML, và chưa đóng gói thành dotnet tool.
