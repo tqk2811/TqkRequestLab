@@ -143,11 +143,14 @@ public partial class MainViewModel
         return new WorkspaceGit(RequireWorkspace().Workspace.RootPath).GetDiff(path);
     }
 
-    /// <summary>Như cửa sổ git: lưu editor trước khi commit.</summary>
-    internal string McpGitCommit(string message, IReadOnlyList<string>? paths)
+    internal IReadOnlyList<string> McpGitCommitFiles(IReadOnlyList<string>? paths)
+        => new WorkspaceGit(RequireWorkspace().Workspace.RootPath).ResolveCommitFiles(paths);
+
+    /// <summary>Như cửa sổ git: lưu editor trước khi commit (người dùng đã duyệt danh sách file).</summary>
+    internal string McpGitCommit(string message, IReadOnlyList<string> files)
     {
         SaveCurrent();
-        string sha = new WorkspaceGit(RequireWorkspace().Workspace.RootPath).Commit(message, paths);
+        string sha = new WorkspaceGit(RequireWorkspace().Workspace.RootPath).Commit(message, files);
         StatusMessage = _loc.Format("Git.Committed", sha[..7]);
         return sha;
     }

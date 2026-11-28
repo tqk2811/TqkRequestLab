@@ -16,7 +16,8 @@ namespace TqkRequestLab.McpHost;
 
 /// <summary>
 /// MCP server Streamable HTTP nhúng trong app, chỉ nghe trên 127.0.0.1, endpoint <c>/mcp</c>.
-/// Mọi request phải có <c>Authorization: Bearer &lt;token&gt;</c> (chặn trang web trong trình duyệt gọi vào localhost).
+/// Mọi request phải có <c>Authorization: Bearer &lt;token&gt;</c> (chặn trang web trong trình duyệt gọi vào localhost),
+/// <c>Host</c> là <c>127.0.0.1</c>/<c>localhost</c> đúng cổng đang nghe (chặn DNS rebinding) và nếu có <c>Origin</c> thì phải là loopback.
 /// Không sở hữu <see cref="IWorkspaceController"/>/<see cref="IChangeApprover"/>; sở hữu web host đang chạy.
 /// Start/Stop gọi tuần tự từ một thread (UI thread của app).
 /// </summary>
@@ -68,9 +69,14 @@ public sealed class McpHostServer : IAsyncDisposable
             .WithTools<GitTools>();
 
         WebApplication app = builder.Build();
-        byte[] expected = Encoding.UTF8.GetBytes("Bearer " + options.Token);
+        byte[] expected = Encoding.UTF8.GetBytes(options.Token);
         app.Use(async (context, next) =>
         {
+            if (!IsAllowedHost(context) || !IsAllowedOrigin(context.Request))
+            {
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                return;
+            }
             if (!IsAuthorized(context.Request, expected))
             {
                 context.Response.StatusCode = StatusCodes.Status401Unauthorized;
@@ -114,13 +120,34 @@ public sealed class McpHostServer : IAsyncDisposable
 
     public ValueTask DisposeAsync() => new(StopAsync());
 
-    /// <summary>So token thời gian hằng (không lộ độ dài khớp qua thời gian phản hồi).</summary>
-    private static bool IsAuthorized(HttpRequest request, byte[] expected)
+    /// <summary>Scheme <c>Bearer</c> không phân biệt hoa thường; token so thời gian hằng (không lộ độ dài khớp qua thời gian phản hồi).</summary>
+    private static bool IsAuthorized(HttpRequest request, byte[] expectedToken)
     {
         string? header = request.Headers.Authorization;
         if (header is null) return false;
-        byte[] actual = Encoding.UTF8.GetBytes(header.Trim());
-        return CryptographicOperations.FixedTimeEquals(actual, expected);
+        header = header.Trim();
+        const string scheme = "Bearer ";
+        if (!header.StartsWith(scheme, StringComparison.OrdinalIgnoreCase)) return false;
+        byte[] actual = Encoding.UTF8.GetBytes(header[scheme.Length..].Trim());
+        return CryptographicOperations.FixedTimeEquals(actual, expectedToken);
+    }
+
+    /// <summary>Host phải là tên loopback và đúng cổng server đang nghe.</summary>
+    private static bool IsAllowedHost(HttpContext context)
+    {
+        HostString host = context.Request.Host;
+        if (!host.HasValue || host.Port != context.Connection.LocalPort) return false;
+        return host.Host.Equals("127.0.0.1", StringComparison.Ordinal) || host.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Không có <c>Origin</c> (client không phải trình duyệt) thì cho qua; có thì phải là trang trên loopback.</summary>
+    private static bool IsAllowedOrigin(HttpRequest request)
+    {
+        string? origin = request.Headers.Origin;
+        if (string.IsNullOrEmpty(origin)) return true;
+        return Uri.TryCreate(origin, UriKind.Absolute, out Uri? uri)
+            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
+            && (uri.IsLoopback || uri.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>Token ngẫu nhiên 256 bit dạng base64url.</summary>

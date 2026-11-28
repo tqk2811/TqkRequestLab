@@ -57,10 +57,14 @@ public interface IWorkspaceController
 
     Task<GitStatusInfo> GetGitStatusAsync(CancellationToken cancellationToken);
 
-    /// <param name="path">Đường dẫn tương đối gốc repo; null = diff của mọi file thay đổi.</param>
+    /// <param name="path">Đường dẫn tương đối gốc repo, phải nằm trong thư mục workspace; null = diff của mọi file thay đổi trong workspace.</param>
     Task<string> GetGitDiffAsync(string? path, CancellationToken cancellationToken);
 
-    /// <param name="paths">File cần commit (tương đối gốc repo); null/rỗng = mọi file thay đổi.</param>
+    /// <summary>Đúng danh sách file sẽ commit, để hỏi người dùng trước khi commit.</summary>
+    /// <param name="paths">File cần commit (tương đối gốc repo, trong workspace); null/rỗng = mọi file thay đổi trong workspace.</param>
+    Task<IReadOnlyList<string>> GetGitCommitFilesAsync(IReadOnlyList<string>? paths, CancellationToken cancellationToken);
+
+    /// <param name="files">Danh sách từ <see cref="GetGitCommitFilesAsync"/> mà người dùng đã duyệt.</param>
     /// <returns>SHA của commit.</returns>
-    Task<string> GitCommitAsync(string message, IReadOnlyList<string>? paths, CancellationToken cancellationToken);
+    Task<string> GitCommitAsync(string message, IReadOnlyList<string> files, CancellationToken cancellationToken);
 }

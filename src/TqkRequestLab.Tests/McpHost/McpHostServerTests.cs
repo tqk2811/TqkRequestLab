@@ -63,6 +63,57 @@ public class McpHostServerTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
+    [Theory]
+    [InlineData("bearer")]
+    [InlineData("BEARER")]
+    public async Task BearerScheme_IsCaseInsensitive(string scheme)
+    {
+        await using McpHostServer server = await StartAsync();
+        using HttpClient http = new();
+        using HttpRequestMessage request = Initialize(server.Endpoint!);
+        request.Headers.TryAddWithoutValidation("Authorization", scheme + " " + Token);
+
+        using HttpResponseMessage response = await http.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("Host", "evil.example")]
+    [InlineData("Host", "127.0.0.1:1")]
+    [InlineData("Origin", "https://evil.example")]
+    [InlineData("Origin", "null")]
+    public async Task ForeignHostOrOrigin_IsForbidden(string header, string value)
+    {
+        await using McpHostServer server = await StartAsync();
+        using HttpClient http = new();
+        using HttpRequestMessage request = Initialize(server.Endpoint!);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Token);
+        if (header == "Host") request.Headers.Host = value;
+        else request.Headers.TryAddWithoutValidation(header, value);
+
+        using HttpResponseMessage response = await http.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("localhost", null)]
+    [InlineData("127.0.0.1", "http://localhost:5173")]
+    public async Task LoopbackHostAndOrigin_AreAccepted(string host, string? origin)
+    {
+        await using McpHostServer server = await StartAsync();
+        using HttpClient http = new();
+        using HttpRequestMessage request = Initialize(server.Endpoint!);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Token);
+        request.Headers.Host = $"{host}:{server.Endpoint!.Port}";
+        if (origin is not null) request.Headers.TryAddWithoutValidation("Origin", origin);
+
+        using HttpResponseMessage response = await http.SendAsync(request);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
     [Fact]
     public async Task ListensOnLoopbackOnly()
     {

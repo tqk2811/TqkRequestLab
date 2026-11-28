@@ -45,10 +45,17 @@ public class ToolRunner
 
     /// <summary>Như <see cref="RunAsync{T}"/> nhưng hỏi người dùng trước; bị từ chối thì báo lỗi cho AI, không làm gì.</summary>
     public Task<string> RunChangeAsync<T>(ChangeRequest change, Func<Task<T>> action, CancellationToken cancellationToken)
-        => RunAsync(async () =>
-        {
-            if (!await _approver.ApproveAsync(change, cancellationToken))
-                throw new WorkspaceOperationException("The user declined this change.");
-            return await action();
-        });
+        => RunAsync(() => ApproveThenRunAsync(change, action, cancellationToken));
+
+    /// <summary>Hỏi người dùng rồi chạy <paramref name="action"/>; dùng bên trong <see cref="RunAsync{T}"/> khi cần làm gì đó trước lúc hỏi.</summary>
+    /// <exception cref="WorkspaceOperationException">Người dùng từ chối.</exception>
+    /// <exception cref="OperationCanceledException">AI huỷ lời gọi trong lúc chờ duyệt.</exception>
+    public async Task<T> ApproveThenRunAsync<T>(ChangeRequest change, Func<Task<T>> action, CancellationToken cancellationToken)
+    {
+        if (!await _approver.ApproveAsync(change, cancellationToken))
+            throw new WorkspaceOperationException("The user declined this change.");
+        // Hộp thoại có thể mở lâu: client đã huỷ trong lúc đó thì không áp thay đổi nữa.
+        cancellationToken.ThrowIfCancellationRequested();
+        return await action();
+    }
 }

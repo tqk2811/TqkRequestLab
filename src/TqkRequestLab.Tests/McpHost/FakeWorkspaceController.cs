@@ -92,9 +92,12 @@ internal sealed class FakeWorkspaceController : IWorkspaceController
 
     public Task<string> GetGitDiffAsync(string? path, CancellationToken cancellationToken) => Task.FromResult(new string('x', 50));
 
-    public Task<string> GitCommitAsync(string message, IReadOnlyList<string>? paths, CancellationToken cancellationToken)
+    public Task<IReadOnlyList<string>> GetGitCommitFilesAsync(IReadOnlyList<string>? paths, CancellationToken cancellationToken)
+        => Task.FromResult<IReadOnlyList<string>>(paths is { Count: > 0 } ? paths.ToList() : ["requests/a.req.yaml"]);
+
+    public Task<string> GitCommitAsync(string message, IReadOnlyList<string> files, CancellationToken cancellationToken)
     {
-        Calls.Add($"commit {message}");
+        Calls.Add($"commit {message} {string.Join(",", files)}");
         return Task.FromResult("abc123");
     }
 

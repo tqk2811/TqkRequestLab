@@ -85,8 +85,12 @@ public class McpToolsTests
         Assert.Contains("env dev", controller.Calls);
         Assert.Contains("import requests", controller.Calls);
         Assert.Contains("abc123", commit);
+        Assert.Contains("commit msg a", controller.Calls);
         Assert.Equal([ChangeKind.CreateRequest, ChangeKind.RenameFolder, ChangeKind.UpsertEnvironment, ChangeKind.Import, ChangeKind.GitCommit],
             approver.Asked.Select(a => a.Kind));
+        await new GitTools(controller, runner).GitCommit("all");
+        // Commit không chỉ định file: hộp thoại liệt kê đúng file sẽ commit, không phải "*".
+        Assert.Equal("requests/a.req.yaml", approver.Asked[^1].Target);
         // Hộp thoại xác nhận chỉ hiện tên secret, không hiện giá trị.
         Assert.DoesNotContain(approver.Asked, a => a.Detail?.Contains("secret-value") == true);
     }

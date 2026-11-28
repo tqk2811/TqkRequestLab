@@ -85,6 +85,9 @@ public class McpWorkspaceController : IWorkspaceController
     public Task<string> GetGitDiffAsync(string? path, CancellationToken cancellationToken)
         => Ui(() => _main.McpGitDiff(path), cancellationToken);
 
-    public Task<string> GitCommitAsync(string message, IReadOnlyList<string>? paths, CancellationToken cancellationToken)
-        => Ui(() => _main.McpGitCommit(message, paths), cancellationToken);
+    public Task<IReadOnlyList<string>> GetGitCommitFilesAsync(IReadOnlyList<string>? paths, CancellationToken cancellationToken)
+        => Ui(() => _main.McpGitCommitFiles(paths), cancellationToken);
+
+    public Task<string> GitCommitAsync(string message, IReadOnlyList<string> files, CancellationToken cancellationToken)
+        => Ui(() => _main.McpGitCommit(message, files), cancellationToken);
 }
