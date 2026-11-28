@@ -1,3 +1,6 @@
+using System.CommandLine;
+using System.CommandLine.Invocation;
+using System.CommandLine.Parsing;
 using System.Globalization;
 using TqkRequestLab.Automation;
 using TqkRequestLab.Automation.OAuth2;
@@ -15,6 +18,7 @@ namespace TqkRequestLab.Cli;
 /// <summary>
 /// <c>trl run &lt;workspace&gt; [--folder a/b] [--env name] [--reporter junit|json] [--output file] [--bail] [--timeout giây] [--interactive]</c>.
 /// Mã thoát: 0 mọi request đạt, 1 có request/test không đạt hoặc bị dừng, 2 sai tham số/không mở được workspace.
+/// Phân tích tham số bằng System.CommandLine; mọi output/lỗi của thư viện đi qua writer được truyền vào.
 /// </summary>
 public class CliApplication
 {
@@ -22,48 +26,64 @@ public class CliApplication
     public const int ExitFailed = 1;
     public const int ExitUsage = 2;
 
-    private const string Usage = """
-        Usage: trl run <workspace> [options]
-          --folder <path>       run only this folder inside requests/ (segments separated by '/')
-          --env <name>          environment to use
-          --reporter junit|json write a report (stdout, or --output)
-          --output <file>       report file
-          --bail                stop at the first failed request
-          --timeout <seconds>   per-request timeout (default 30, 0 = none)
-          --interactive         allow OAuth2 sign-in in a browser (default: only saved/refreshable tokens)
-        """;
-
     private readonly TextWriter _out;
     private readonly TextWriter _error;
+
+    private readonly RootCommand _root;
+    private readonly Argument<string> _workspaceArgument = new("workspace") { Description = "workspace directory (contains the workspace file)" };
+    private readonly Option<string> _folderOption = new("--folder") { Description = "run only this folder inside requests/ (segments separated by '/')", HelpName = "path" };
+    private readonly Option<string> _envOption = new("--env") { Description = "environment to use", HelpName = "name" };
+    private readonly Option<string> _reporterOption = new("--reporter") { Description = "write a report (stdout, or --output)", HelpName = "junit|json" };
+    private readonly Option<string> _outputOption = new("--output") { Description = "report file", HelpName = "file" };
+    private readonly Option<bool> _bailOption = new("--bail") { Description = "stop at the first failed request" };
+    private readonly Option<double> _timeoutOption = new("--timeout") { Description = "per-request timeout in seconds (0 = none)", HelpName = "seconds" };
+    private readonly Option<bool> _interactiveOption = new("--interactive") { Description = "allow OAuth2 sign-in in a browser (default: only saved/refreshable tokens)" };
 
     public CliApplication(TextWriter output, TextWriter error)
     {
         _out = output;
         _error = error;
+
+        _reporterOption.Validators.Add(result =>
+        {
+            string? value = result.GetValueOrDefault<string>();
+            if (value is not null && !(Enum.TryParse(value, true, out ReporterType type) && Enum.IsDefined(type)))
+                result.AddError("--reporter must be junit or json.");
+        });
+        _timeoutOption.DefaultValueFactory = _ => 30;
+        _timeoutOption.CustomParser = ParseTimeoutSeconds;
+
+        Command run = new("run", "run every request of a workspace (or one folder) and report the results")
+        {
+            _workspaceArgument, _folderOption, _envOption, _reporterOption, _outputOption, _bailOption, _timeoutOption, _interactiveOption,
+        };
+        run.SetAction((parseResult, cancellationToken) => RunCollectionAsync(ReadOptions(parseResult), cancellationToken));
+        _root = new RootCommand("trl - run TqkRequestLab workspaces from the command line") { run };
     }
 
     public async Task<int> RunAsync(string[] args, CancellationToken cancellationToken = default)
     {
-        if (args.Length == 0 || args[0] is "-h" or "--help" or "help")
+        // "help" từng là lệnh hợp lệ; không có tham số nào thì in trợ giúp nhưng vẫn là lỗi cú pháp (mã 2).
+        bool noArgs = args.Length == 0;
+        ParseResult parseResult = _root.Parse(noArgs || args[0] == "help" ? ["--help"] : args);
+        InvocationConfiguration configuration = new()
         {
-            _out.WriteLine(Usage);
-            return args.Length == 0 ? ExitUsage : ExitSuccess;
-        }
-        if (args[0] != "run")
+            Output = _out,
+            Error = _error,
+            EnableDefaultExceptionHandler = false,
+            // Ctrl+C do Program.cs điều khiển qua cancellationToken; không để thư viện tự hứng ProcessExit.
+            ProcessTerminationTimeout = null,
+        };
+        if (parseResult.Action is ParseErrorAction)
         {
-            _error.WriteLine($"Unknown command '{args[0]}'.");
-            _error.WriteLine(Usage);
-            return ExitUsage;
-        }
-        if (!TryParse(args[1..], out RunOptions? options, out string? parseError))
-        {
-            _error.WriteLine(parseError);
-            _error.WriteLine(Usage);
+            foreach (ParseError error in parseResult.Errors) _error.WriteLine(error.Message);
+            _error.WriteLine("Run 'trl --help' for usage.");
             return ExitUsage;
         }
         try
         {
-            return await RunCollectionAsync(options!, cancellationToken);
+            int code = await parseResult.InvokeAsync(configuration, cancellationToken);
+            return noArgs ? ExitUsage : code;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -75,6 +95,34 @@ public class CliApplication
             _error.WriteLine("error: " + ex.Message);
             return ExitFailed;
         }
+    }
+
+    private static double ParseTimeoutSeconds(ArgumentResult result)
+    {
+        string text = result.Tokens.Count == 1 ? result.Tokens[0].Value : "";
+        if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double seconds)
+            || double.IsNaN(seconds) || seconds < 0 || seconds > TimeSpan.MaxValue.TotalSeconds)
+        {
+            result.AddError("--timeout needs a non-negative number of seconds.");
+            return 0;
+        }
+        return seconds;
+    }
+
+    private RunOptions ReadOptions(ParseResult parseResult)
+    {
+        string? reporter = parseResult.GetValue(_reporterOption);
+        return new RunOptions
+        {
+            Workspace = parseResult.GetRequiredValue(_workspaceArgument),
+            Folder = parseResult.GetValue(_folderOption),
+            Environment = parseResult.GetValue(_envOption),
+            Reporter = reporter is null ? null : Enum.Parse<ReporterType>(reporter, ignoreCase: true),
+            Output = parseResult.GetValue(_outputOption),
+            Bail = parseResult.GetValue(_bailOption),
+            Timeout = TimeSpan.FromSeconds(parseResult.GetValue(_timeoutOption)),
+            Interactive = parseResult.GetValue(_interactiveOption),
+        };
     }
 
     private async Task<int> RunCollectionAsync(RunOptions options, CancellationToken cancellationToken)
@@ -164,45 +212,6 @@ public class CliApplication
             if (current is null) return null;
         }
         return current;
-    }
-
-    private static bool TryParse(string[] args, out RunOptions? options, out string? error)
-    {
-        options = null;
-        error = null;
-        string? workspace = null, folder = null, env = null, output = null;
-        ReporterType? reporter = null;
-        bool bail = false, interactive = false;
-        TimeSpan timeout = TimeSpan.FromSeconds(30);
-        for (int i = 0; i < args.Length; i++)
-        {
-            string a = args[i];
-            string? Next() => i + 1 < args.Length ? args[++i] : null;
-            switch (a)
-            {
-                case "--folder": folder = Next(); if (folder is null) { error = "--folder needs a value."; return false; } break;
-                case "--env": env = Next(); if (env is null) { error = "--env needs a value."; return false; } break;
-                case "--output": output = Next(); if (output is null) { error = "--output needs a value."; return false; } break;
-                case "--bail": bail = true; break;
-                case "--interactive": interactive = true; break;
-                case "--reporter":
-                    string? r = Next();
-                    if (r is null || !Enum.TryParse(r, true, out ReporterType rt) || !Enum.IsDefined(rt)) { error = "--reporter must be junit or json."; return false; }
-                    reporter = rt;
-                    break;
-                case "--timeout":
-                    if (!double.TryParse(Next(), NumberStyles.Float, CultureInfo.InvariantCulture, out double s) || s < 0) { error = "--timeout needs seconds."; return false; }
-                    timeout = TimeSpan.FromSeconds(s);
-                    break;
-                default:
-                    if (a.StartsWith("--", StringComparison.Ordinal) || workspace is not null) { error = $"Unexpected argument '{a}'."; return false; }
-                    workspace = a;
-                    break;
-            }
-        }
-        if (workspace is null) { error = "Missing workspace path."; return false; }
-        options = new RunOptions { Workspace = workspace, Folder = folder, Environment = env, Reporter = reporter, Output = output, Bail = bail, Timeout = timeout, Interactive = interactive };
-        return true;
     }
 
     /// <summary>In từng request ngay khi xong (đồng bộ, không qua SynchronizationContext như <see cref="Progress{T}"/>).</summary>
