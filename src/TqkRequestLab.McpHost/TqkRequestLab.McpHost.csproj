@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<!-- MCP server nhúng trong app: cho AI điều khiển workspace đang mở qua Streamable HTTP (127.0.0.1). Không phụ thuộc giao diện. -->
+	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.0" />
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\TqkRequestLab.Core\TqkRequestLab.Core.csproj" />
+		<ProjectReference Include="..\TqkRequestLab.Storage\TqkRequestLab.Storage.csproj" />
+		<ProjectReference Include="..\TqkRequestLab.Importers\TqkRequestLab.Importers.csproj" />
+		<ProjectReference Include="..\TqkRequestLab.Automation\TqkRequestLab.Automation.csproj" />
+		<ProjectReference Include="..\TqkRequestLab.Git\TqkRequestLab.Git.csproj" />
+	</ItemGroup>
+
+</Project>

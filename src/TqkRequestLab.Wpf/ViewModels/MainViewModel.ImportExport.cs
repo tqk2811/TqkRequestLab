@@ -53,45 +53,28 @@ public partial class MainViewModel
     {
         if (_store is null || _workspace is null || TargetFolder is not { } target) return;
         SaveCurrent();
-        string? select = null;
         try
         {
-            // Detect cũng chạy code phân tích của từng importer nên phải nằm trong try.
-            ICollectionImporter? importer = _formats.Detect(content);
-            if (importer is null)
-            {
-                _dialogs.ShowError(_loc["Error.ImportUnknownFormat"]);
-                return;
-            }
-            ImportedCollection collection = importer.Read(content, sourceName);
-            if (importer is CurlImporter)
-            {
-                new WorkspaceImporter(_store).SaveSecrets(_workspace, collection);
-                foreach (HttpRequestItem request in collection.Root.Requests)
-                    select = _store.CreateRequest(target, request).FilePath;
-            }
-            else
-            {
-                select = new WorkspaceImporter(_store).Import(_workspace, target, collection).DirectoryPath;
-            }
-            Reload(select);
-            select = null;
-            StatusMessage = _loc.Format("Status.Imported", collection.Root.EnumerateRequests().Count(), _loc["Format." + importer.FormatId]);
+            ContentImportResult result = new ContentImporter(_store, _formats).Import(_workspace, target, content, sourceName);
+            ImportedCollection collection = result.Collection;
+            Reload(result.CreatedPath);
+            StatusMessage = _loc.Format("Status.Imported", collection.Root.EnumerateRequests().Count(), _loc["Format." + result.FormatId]);
             List<string> notes = new();
-            List<string> moved = collection.Secrets.Keys
-                .Concat(collection.EnvironmentSecrets.SelectMany(e => e.Value.Keys.Select(k => $"{e.Key}: {k}")))
-                .ToList();
-            if (moved.Count > 0) notes.Add(_loc.Format("Dialog.ImportSecretsMoved", string.Join(", ", moved)));
+            if (result.MovedSecrets.Count > 0) notes.Add(_loc.Format("Dialog.ImportSecretsMoved", string.Join(", ", result.MovedSecrets)));
             if (collection.Warnings.Count > 0)
                 notes.Add(_loc["Dialog.ImportWarnings"] + Environment.NewLine + string.Join(Environment.NewLine, collection.Warnings.Distinct().Take(20)));
             if (notes.Count > 0) _dialogs.ShowInfo(string.Join(Environment.NewLine + Environment.NewLine, notes));
+        }
+        catch (UnknownImportFormatException)
+        {
+            _dialogs.ShowError(_loc["Error.ImportUnknownFormat"]);
         }
         catch (Exception ex) when (!ExceptionHelper.IsFatal(ex))
         {
             // Nội dung nhập từ ngoài có thể làm thư viện phân tích ném đủ loại lỗi; báo người dùng thay vì sập app.
             _dialogs.ShowError(_loc.Format("Error.Import", ex.Message));
             // Lỗi giữa chừng: một phần đã ghi xuống đĩa và environment có thể đã thêm vào bộ nhớ; nạp lại để cây khớp đĩa.
-            Reload(select);
+            Reload(null);
         }
     }
 

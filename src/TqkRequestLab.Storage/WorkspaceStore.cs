@@ -196,6 +196,53 @@ public class WorkspaceStore
         }
     }
 
+    /// <summary>
+    /// Đọc request từ nội dung YAML cùng định dạng file request (ngược với <see cref="RenderRequest"/>), không đụng workspace.
+    /// Thiếu <c>kind</c> thì coi là <c>http</c>.
+    /// </summary>
+    /// <exception cref="NotSupportedException">kind không có codec.</exception>
+    /// <exception cref="YamlDotNet.Core.YamlException">YAML sai cú pháp/kiểu.</exception>
+    public RequestItem ParseRequest(string yaml)
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "trl-parse", Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(dir);
+            string kind = Files.Deserialize<RequestKindProbe>(yaml)?.Kind ?? HttpRequestItem.KindName;
+            if (!_codecs.TryGetValue(kind, out IRequestFileCodec? codec))
+                throw new NotSupportedException($"Unsupported request kind '{kind}'.");
+            string path = Path.Combine(dir, "request" + codec.FileSuffix);
+            File.WriteAllText(path, yaml, new System.Text.UTF8Encoding(false));
+            return codec.Read(path);
+        }
+        finally
+        {
+            try { Directory.Delete(dir, true); }
+            catch (IOException) { }
+        }
+    }
+
+    /// <summary>Xoá file request và gỡ nó khỏi folder cha trong bộ nhớ.</summary>
+    public void DeleteRequest(WorkspaceRequest request)
+    {
+        DeleteFile(request.FilePath);
+        request.Parent.Requests.Remove(request);
+    }
+
+    /// <summary>Xoá cả thư mục của folder (mọi request và folder con) và gỡ nó khỏi folder cha trong bộ nhớ. Không xoá được gốc.</summary>
+    public void DeleteFolder(WorkspaceFolder folder)
+    {
+        if (folder.Parent is null) throw new InvalidOperationException("Cannot delete the root folder.");
+        if (Directory.Exists(folder.DirectoryPath))
+        {
+            Files.RaiseFileWriting(folder.DirectoryPath);
+            foreach (string f in Directory.EnumerateFiles(folder.DirectoryPath, "*", SearchOption.AllDirectories)) File.SetAttributes(f, FileAttributes.Normal);
+            Directory.Delete(folder.DirectoryPath, true);
+            Files.RaiseFileWritten(folder.DirectoryPath);
+        }
+        folder.Parent.Folders.Remove(folder);
+    }
+
     private SecretSettings LoadSecrets()
     {
         SecretsFile? file = TryRead<SecretsFile>(SecretsPath);
