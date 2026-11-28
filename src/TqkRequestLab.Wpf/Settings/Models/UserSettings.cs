@@ -15,4 +15,7 @@ public class UserSettings
 
     /// <summary>Copy as cURL có thay giá trị thật của biến secret không; mặc định giữ <c>{{tên}}</c> để không lộ ra clipboard.</summary>
     public bool CopyCurlIncludeSecrets { get; set; }
+
+    /// <summary>MCP server nhúng cho AI điều khiển app.</summary>
+    public McpServerSettings Mcp { get; set; } = new();
 }

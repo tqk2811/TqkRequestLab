@@ -53,6 +53,8 @@ public class DialogService : IDialogService
 
     public void ShowGit(ViewModels.GitViewModel viewModel) => new GitWindow(viewModel) { Owner = _owner }.Show();
 
+    public void ShowMcpServer(ViewModels.McpServerViewModel viewModel) => new McpServerWindow(viewModel) { Owner = _owner }.ShowDialog();
+
     public void ShowEnvironments(ViewModels.EnvironmentEditorViewModel viewModel) => new EnvironmentWindow(viewModel) { Owner = _owner }.ShowDialog();
 
     public Enums.ConflictChoice ResolveConflict(ViewModels.ConflictViewModel viewModel)

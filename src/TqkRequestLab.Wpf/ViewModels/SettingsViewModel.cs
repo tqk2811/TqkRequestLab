@@ -54,6 +54,11 @@ public partial class SettingsViewModel : ObservableObject
         _store.Save(_settings);
     }
 
+    /// <summary>Cài đặt đang dùng (cho các ViewModel khác đọc/sửa rồi gọi <see cref="SaveSettings"/>).</summary>
+    internal UserSettings Values => _settings;
+
+    internal void SaveSettings() => _store.Save(_settings);
+
     public void SetLastWorkspace(string path)
     {
         _settings.LastWorkspace = path;

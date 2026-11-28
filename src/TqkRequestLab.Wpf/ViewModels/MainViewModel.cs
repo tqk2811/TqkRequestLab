@@ -70,9 +70,14 @@ public partial class MainViewModel : ObservableObject, IDisposable, IEditorHost
         _graphQl = new GraphQlRequestExecutor(_http);
         _introspector = new GraphQlIntrospector(_graphQl);
         _statusMessage = _loc["Status.OpenWorkspace"];
+        Mcp = new McpServerViewModel(settings, dialogs, new McpHost.McpHostServer(
+            new McpWorkspaceController(this, dispatcher), new McpChangeApprover(settings.Values, dialogs, dispatcher)));
     }
 
     public SettingsViewModel Settings { get; }
+
+    /// <summary>MCP server nhúng cho AI điều khiển app (tắt mặc định).</summary>
+    public McpServerViewModel Mcp { get; }
 
     public ObservableCollection<TreeNodeViewModel> RootNodes { get; } = new();
 
@@ -117,6 +122,7 @@ public partial class MainViewModel : ObservableObject, IDisposable, IEditorHost
             _sendCts?.Cancel();
             _workspaceGeneration++;
             _runtimeVariables.Clear();
+            _lastResults.Clear();
             _watcher = new WorkspaceWatcher(store.RootPath, store.Files);
             _watcher.Changed += paths => _dispatcher.BeginInvoke(() => OnExternalChange(paths));
             Editor = null;
@@ -418,15 +424,8 @@ public partial class MainViewModel : ObservableObject, IDisposable, IEditorHost
             Func<RequestExecutionContext, CancellationToken, Task<RequestResult>>? send = editor is McpRequestEditorViewModel { Connection: not null } mcp
                 ? (c, ct) => SendMcpAsync(mcp, c, ct)
                 : null;
-            // Script chạy trên thread pool: đưa bản sao, chép kết quả lại trên UI thread (mở workspace khác giữa chừng thì bỏ).
-            int generation = _workspaceGeneration;
-            Dictionary<string, string> runtime = new(_runtimeVariables);
-            RequestRunResult run = await CreatePipeline().RunAsync(context, runtime, send, _sendCts.Token);
-            if (generation == _workspaceGeneration)
-            {
-                _runtimeVariables.Clear();
-                foreach ((string key, string value) in runtime) _runtimeVariables[key] = value;
-            }
+            RequestRunResult run = await RunPipelineAsync(context, send, _sendCts.Token);
+            _lastResults[editor.Node.Path] = run;
             RequestResult result = run.Result;
             Response = new ResponseViewModel(run);
             StatusMessage = result.Error ?? $"{Response.StatusText} in {Response.TimeText}";
@@ -462,6 +461,24 @@ public partial class MainViewModel : ObservableObject, IDisposable, IEditorHost
         if (live is null)
             StreamLog.Add(new StreamMessageViewModel(new StreamMessage(TimeSpan.Zero, Core.Enums.StreamDirection.Info, _loc["Mcp.SettingsChanged"])));
         return await _mcp.ExecuteAsync(context, live, cancellationToken);
+    }
+
+    /// <summary>
+    /// Chạy pipeline với bản sao biến runtime: script chạy trên thread pool nên đưa bản sao, chép kết quả lại trên UI thread
+    /// (mở workspace khác giữa chừng thì bỏ). Dùng chung cho Send và gửi từ MCP.
+    /// </summary>
+    private async Task<RequestRunResult> RunPipelineAsync(RequestExecutionContext context,
+        Func<RequestExecutionContext, CancellationToken, Task<RequestResult>>? send, CancellationToken cancellationToken)
+    {
+        int generation = _workspaceGeneration;
+        Dictionary<string, string> runtime = new(_runtimeVariables);
+        RequestRunResult run = await CreatePipeline().RunAsync(context, runtime, send, cancellationToken);
+        if (generation == _workspaceGeneration)
+        {
+            _runtimeVariables.Clear();
+            foreach ((string key, string value) in runtime) _runtimeVariables[key] = value;
+        }
+        return run;
     }
 
     private bool CanCancelSend() => IsSending;
@@ -555,6 +572,9 @@ public partial class MainViewModel : ObservableObject, IDisposable, IEditorHost
         SaveCurrent();
         _dialogs.ShowRunner(new RunnerViewModel(_workspace, folder, SelectedEnvironment?.Settings, CreatePipeline()));
     }
+
+    [RelayCommand]
+    private void OpenMcpServer() => _dialogs.ShowMcpServer(Mcp);
 
     [RelayCommand]
     private void OpenGit()
@@ -665,6 +685,8 @@ public partial class MainViewModel : ObservableObject, IDisposable, IEditorHost
 
     public void Dispose()
     {
+        // Dừng MCP trước để AI không gọi vào lúc đang dọn.
+        Mcp.Dispose();
         _watcher?.Dispose();
         _sendCts?.Cancel();
         if (Editor is { } editor)

@@ -27,6 +27,9 @@ public interface IDialogService
     /// <summary>Mở cửa sổ git (không modal).</summary>
     void ShowGit(ViewModels.GitViewModel viewModel);
 
+    /// <summary>Mở cửa sổ cài đặt MCP server (modal).</summary>
+    void ShowMcpServer(ViewModels.McpServerViewModel viewModel);
+
     /// <summary>Mở cửa sổ sửa environment/biến/secret (modal); trả về khi cửa sổ đóng.</summary>
     void ShowEnvironments(ViewModels.EnvironmentEditorViewModel viewModel);
 

@@ -57,6 +57,16 @@ public partial class SnapshotRenderer
 
         RenderRunner(workspace, theme, lang);
         RenderGit(workspace, theme, lang);
+        RenderMcpServer(vm, theme, lang);
+    }
+
+    /// <summary>Cửa sổ cài đặt MCP server (server không bật trong snapshot để khỏi chiếm cổng thật).</summary>
+    private void RenderMcpServer(MainViewModel vm, string theme, string lang)
+    {
+        McpServerWindow window = new(vm.Mcp) { Left = -32000, Top = -32000, ShowActivated = false, ShowInTaskbar = false, WindowStartupLocation = WindowStartupLocation.Manual };
+        window.Show();
+        Render(window, $"mcp-server-{theme}-{lang}.png");
+        window.Close();
     }
 
     private void RenderRunner(string workspace, string theme, string lang)

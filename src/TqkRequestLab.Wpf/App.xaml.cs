@@ -49,6 +49,8 @@ public partial class App : Application
         // Đối số đầu tiên (nếu có) là thư mục workspace cần mở; không có thì mở lại workspace gần nhất.
         string? path = e.Args.Length > 0 ? e.Args[0] : settings.LastWorkspace;
         if (!string.IsNullOrEmpty(path) && Directory.Exists(path)) window.OpenWorkspace(path);
+        // MCP server bật sẵn trong cài đặt thì chạy luôn (lỗi như trùng cổng hiện ở trạng thái, không chặn mở app).
+        _ = window.StartMcpIfEnabledAsync();
     }
 
     /// <summary>Lỗi không lường trước trên UI thread: báo người dùng và chạy tiếp thay vì đóng app (trừ lỗi nghiêm trọng).</summary>

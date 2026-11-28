@@ -22,6 +22,8 @@ public partial class MainWindow : Window
 
     public void OpenWorkspace(string path) => _viewModel.OpenWorkspace(path);
 
+    public Task StartMcpIfEnabledAsync() => _viewModel.Mcp.StartIfEnabledAsync();
+
     private void OnTreeSelectedItemChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
     {
         if (e.NewValue is TreeNodeViewModel node) _viewModel.SelectedNode = node;

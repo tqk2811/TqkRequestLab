@@ -279,4 +279,41 @@
   <data name="Status.ConflictKeptMine" xml:space="preserve"><value>Đã giữ bản đang sửa và ghi đè file trên đĩa.</value></data>
   <data name="Status.ConflictLoadedDisk" xml:space="preserve"><value>Đã nạp bản trên đĩa; phần đang sửa bị bỏ.</value></data>
   <data name="Status.ConflictPending" xml:space="preserve"><value>Request đang mở bị đổi trên đĩa và xung đột chưa giải; khi lưu sẽ được hỏi lại.</value></data>
+  <data name="Mcp.Title" xml:space="preserve"><value>MCP server</value></data>
+  <data name="Mcp.Description" xml:space="preserve"><value>Cho công cụ AI (Claude Code, Claude Desktop...) điều khiển app qua MCP: đọc và gửi request, sửa workspace, nhập và dùng git. Server chỉ nghe trên 127.0.0.1 và mọi lời gọi phải kèm token bên dưới.</value></data>
+  <data name="Mcp.Enable" xml:space="preserve"><value>Bật MCP server</value></data>
+  <data name="Mcp.Port" xml:space="preserve"><value>Cổng:</value></data>
+  <data name="Mcp.PortHint" xml:space="preserve"><value>Nhấn Enter để áp dụng</value></data>
+  <data name="Mcp.Token" xml:space="preserve"><value>Token:</value></data>
+  <data name="Mcp.ShowToken" xml:space="preserve"><value>Hiện</value></data>
+  <data name="Mcp.Copy" xml:space="preserve"><value>Chép</value></data>
+  <data name="Mcp.Regenerate" xml:space="preserve"><value>Tạo mới</value></data>
+  <data name="Mcp.RegenerateTooltip" xml:space="preserve"><value>Tạo token mới; client đang dùng token cũ sẽ bị từ chối</value></data>
+  <data name="Mcp.ConfirmRegenerate" xml:space="preserve"><value>Tạo token mới? AI client đang cấu hình bằng token hiện tại sẽ không dùng được cho tới khi cập nhật.</value></data>
+  <data name="Mcp.AskBeforeChanges" xml:space="preserve"><value>Hỏi trước khi AI sửa workspace, nhập hoặc commit</value></data>
+  <data name="Mcp.AskBeforeChangesTooltip" xml:space="preserve"><value>Đọc và gửi request không bao giờ hỏi.</value></data>
+  <data name="Mcp.ClaudeCode" xml:space="preserve"><value>Thêm vào Claude Code:</value></data>
+  <data name="Mcp.CopyCommand" xml:space="preserve"><value>Chép lệnh</value></data>
+  <data name="Mcp.Close" xml:space="preserve"><value>Đóng</value></data>
+  <data name="Mcp.StatusRunning" xml:space="preserve"><value>Đang chạy tại {0}</value></data>
+  <data name="Mcp.StatusStarting" xml:space="preserve"><value>Đang khởi động...</value></data>
+  <data name="Mcp.StatusStopped" xml:space="preserve"><value>Đã tắt</value></data>
+  <data name="Mcp.StatusError" xml:space="preserve"><value>Lỗi: {0}</value></data>
+  <data name="Mcp.PortInUse" xml:space="preserve"><value>không nghe được cổng {0} (cổng đang bị dùng?). {1}</value></data>
+  <data name="Mcp.InvalidPort" xml:space="preserve"><value>cổng phải là số từ 1 đến 65535.</value></data>
+  <data name="Mcp.ConfirmPrefix" xml:space="preserve"><value>Một AI client (MCP) muốn:</value></data>
+  <data name="Mcp.Change.CreateRequest" xml:space="preserve"><value>Tạo request trong '{0}'</value></data>
+  <data name="Mcp.Change.UpdateRequest" xml:space="preserve"><value>Ghi đè request '{0}'</value></data>
+  <data name="Mcp.Change.DeleteRequest" xml:space="preserve"><value>Xoá request '{0}'</value></data>
+  <data name="Mcp.Change.CreateFolder" xml:space="preserve"><value>Tạo folder trong '{0}'</value></data>
+  <data name="Mcp.Change.RenameFolder" xml:space="preserve"><value>Đổi tên folder '{0}'</value></data>
+  <data name="Mcp.Change.DeleteFolder" xml:space="preserve"><value>Xoá folder '{0}' và mọi thứ bên trong</value></data>
+  <data name="Mcp.Change.UpsertEnvironment" xml:space="preserve"><value>Tạo hoặc sửa environment '{0}'</value></data>
+  <data name="Mcp.Change.DeleteEnvironment" xml:space="preserve"><value>Xoá environment '{0}' và secret của nó</value></data>
+  <data name="Mcp.Change.UpdateWorkspaceVariables" xml:space="preserve"><value>Sửa biến cấp {0}</value></data>
+  <data name="Mcp.Change.Import" xml:space="preserve"><value>Nhập nội dung vào '{0}'</value></data>
+  <data name="Mcp.Change.GitCommit" xml:space="preserve"><value>Commit các file: {0}</value></data>
+  <data name="Status.McpSent" xml:space="preserve"><value>AI (MCP) đã gửi '{0}'.</value></data>
+  <data name="Status.McpRan" xml:space="preserve"><value>AI (MCP) đã chạy '{0}': đạt {1}/{2}.</value></data>
+  <data name="Status.McpChanged" xml:space="preserve"><value>AI (MCP) đã thay đổi workspace.</value></data>
 </root>
